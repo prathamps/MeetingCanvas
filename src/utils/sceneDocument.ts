@@ -197,6 +197,29 @@ export const setSceneLayout = (
 	layout: SceneLayout
 ) => updateSceneField(document, sceneId, "layout", layout)
 
+export const reorderTimelineEvent = (
+	document: SceneDocument,
+	eventId: string,
+	newIndex: number
+): SceneDocument => {
+	const ordered = sortTimeline(document.timeline)
+	const fromIndex = ordered.findIndex((e) => e.id === eventId)
+	if (fromIndex < 0) return document
+
+	const clamped = Math.max(0, Math.min(newIndex, ordered.length - 1))
+	if (clamped === fromIndex) return document
+
+	const next = [...ordered]
+	const [removed] = next.splice(fromIndex, 1)
+	next.splice(clamped, 0, removed)
+
+	return {
+		...document,
+		updatedAt: new Date().toISOString(),
+		timeline: normalizeTimeline(next),
+	}
+}
+
 export const setSceneTrigger = (
 	document: SceneDocument,
 	eventId: string,

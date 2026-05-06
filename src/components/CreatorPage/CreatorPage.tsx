@@ -238,6 +238,8 @@ export function CreatorPage({
 					activeSceneId={activeScene.id}
 					document={document}
 					jumpToTimelineEvent={jumpToTimelineEvent}
+					sceneProgress={sceneProgress}
+					updateDocument={updateDocument}
 					height={timelineHeight}
 				/>
 			</div>
