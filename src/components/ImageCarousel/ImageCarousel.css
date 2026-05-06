@@ -1,87 +1,68 @@
-.ar-carousal {
+.image-carousel {
 	position: absolute;
-	right: 30%;
+	right: 6%;
 	top: 12%;
-	width: 40vw;
-	z-index: 102;
-}
-
-.carousel-container {
+	width: min(560px, 82%);
 	display: flex;
 	flex-direction: column;
-	justify-content: center;
-	margin: 20px;
+	align-items: center;
+	gap: 12px;
 }
-.selected-image-container {
+
+.image-carousel__selected {
 	display: flex;
 	align-items: center;
-	width: 100%;
 	justify-content: center;
+	width: 100%;
 }
-.selected-image {
+
+.image-carousel__hero {
 	width: 550px;
+	max-width: 100%;
 	height: 360px;
-	margin-bottom: 8px;
 	background-position: center center;
 	background-repeat: no-repeat;
 	background-size: cover;
-	border-radius: 30px;
-	box-shadow: 10px 11px 12px 1px rgba(0, 0, 0, 0.25);
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 8px;
+	box-shadow: 0 22px 60px rgba(0, 0, 0, 0.36);
 }
 
-.carousel {
-	position: relative;
-	justify-content: center;
-	display: flex;
-	align-items: center;
+.image-carousel__rail {
 	width: 100%;
-}
-
-.carousel__images {
 	display: flex;
-	max-width: 45%;
+	justify-content: center;
+}
+
+.image-carousel__items {
+	display: flex;
+	max-width: 58%;
 	overflow-x: hidden;
+	padding: 4px;
 }
 
-.carousel__image-selected {
-	border: 3px solid #dbdbdb !important;
-	min-width: 80px !important;
-	margin-left: 0.5rem !important;
-	margin-right: 1rem !important;
-}
-
-.carousel__image {
-	border-radius: 10px;
+.image-carousel__thumb {
+	height: 68px;
+	min-width: 52px;
 	margin-right: 10px;
-	height: 75px;
-	min-width: 50px;
-	border: 3px solid #ffa70000;
+	border: 2px solid transparent;
+	border-radius: 8px;
 	background-position: center center;
 	background-repeat: no-repeat;
 	background-size: cover;
-	transition: all 200ms ease-in;
-
-	box-shadow: 5px 6px 12px 1px rgba(0, 0, 0, 0.25);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+	transition:
+		min-width 180ms ease,
+		border-color 180ms ease;
 }
 
-.carousel__button {
-	position: absolute;
-	top: 40%;
+.image-carousel__thumb--selected {
+	min-width: 84px;
+	border-color: #f7f4ef;
 }
 
-.carousel__button-left {
-	left: 10px;
-}
-
-.carousel__button-right {
-	right: 10px;
-}
-
-.photo_bar {
-	position: relative;
-	top: 10px;
-	justify-content: center;
+.image-carousel__handle {
 	display: flex;
-	align-items: center;
+	justify-content: center;
 	width: 100%;
 }

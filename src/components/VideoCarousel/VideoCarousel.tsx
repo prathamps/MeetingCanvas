@@ -1,145 +1,120 @@
-import React, { useEffect, useRef, useState } from "react"
-
-import Video from "./Video"
+import React, { useCallback, useEffect, useRef, useState } from "react"
 import { motion } from "framer-motion"
+import { MediaNavigationSignal } from "../../types/meetingCanvas"
+import Video from "./Video"
 
 import "./VideoCarousel.css"
 
 export type MediaType = {
 	id: number
 	url: string
-	type: string
-	thumbnail: string
+	type: "image" | "video"
+	thumbnail?: string
+	title?: string
 }
 
-const VideoCarousel: React.FC<{ media?: MediaType[] }> = ({ media }) => {
+type VideoCarouselProps = {
+	media?: MediaType[]
+	navigationSignal?: MediaNavigationSignal
+}
+
+const VideoCarousel: React.FC<VideoCarouselProps> = ({
+	media,
+	navigationSignal,
+}) => {
 	const [selectedMediaIndex, setSelectedMediaIndex] = useState(0)
 	const [selectedMedia, setSelectedMedia] = useState<MediaType | undefined>()
 	const carouselItemsRef = useRef<HTMLDivElement[]>([])
+	const lastNavigationNonceRef = useRef<number>()
 	const [visible, setVisible] = useState(true)
 
 	useEffect(() => {
-		// Update the selected media when the media prop changes
 		if (media && media.length > 0) {
 			carouselItemsRef.current = carouselItemsRef.current.slice(0, media.length)
+			setSelectedMediaIndex(0)
 			setSelectedMedia(media[0])
 		}
 	}, [media])
 
-	useEffect(() => {
-		gestureHandler()
+	const handleSelectedMediaChange = useCallback((newIdx: number) => {
+		if (!media?.length) {
+			return
+		}
+
+		const boundedIndex = Math.max(0, Math.min(newIdx, media.length - 1))
+		setVisible(false)
+		setSelectedMediaIndex(boundedIndex)
+		setSelectedMedia(media[boundedIndex])
+		window.setTimeout(() => setVisible(true), 160)
+
+		if (carouselItemsRef.current[boundedIndex]) {
+			carouselItemsRef.current[boundedIndex].scrollIntoView({
+				inline: "center",
+				behavior: "smooth",
+				block: "nearest",
+			})
+		}
 	}, [media])
 
 	useEffect(() => {
-		console.log("gesture Handler 500ms")
-		setVisible(false)
-		// Update the selected media and visible state on an interval
-		const interval = setInterval(gestureHandler, 5000)
-
-		return () => {
-			clearInterval(interval)
+		if (
+			!navigationSignal ||
+			!media?.length ||
+			lastNavigationNonceRef.current === navigationSignal.nonce
+		) {
+			return
 		}
-	}, [selectedMediaIndex])
 
-	useEffect(() => {
-		setVisible(false)
-		const interval = setInterval(() => {
-			setVisible(true)
-		}, 200)
-
-		return () => {
-			clearInterval(interval)
-		}
-	}, [selectedMediaIndex, selectedMedia])
-
-	const gestureHandler = () => {
-		handleRightClick()
-	}
-
-	const handleSelectedMediaChange = (newIdx: number) => {
-		console.log(visible)
-		setVisible(true)
-		if (media && media.length > 0) {
-			setSelectedMedia(media[newIdx])
-			if (carouselItemsRef.current[newIdx]) {
-				carouselItemsRef.current[newIdx].scrollIntoView({
-					inline: "center",
-					behavior: "smooth",
-					block: "nearest",
-				})
-			}
-		}
-	}
-
-	const handleRightClick = () => {
-		setVisible(false)
-
-		if (media && media.length > 0) {
-			let newIdx = selectedMediaIndex + 1
-			console.log("current index", selectedMediaIndex)
-			if (newIdx >= media.length) {
-				newIdx = 0
-			}
-			console.log("new index", newIdx)
-			setSelectedMediaIndex(newIdx)
-			handleSelectedMediaChange(newIdx)
-		}
-	}
+		lastNavigationNonceRef.current = navigationSignal.nonce
+		const delta = navigationSignal.direction === "next" ? 1 : -1
+		const newIdx = (selectedMediaIndex + delta + media.length) % media.length
+		handleSelectedMediaChange(newIdx)
+	}, [handleSelectedMediaChange, media, navigationSignal, selectedMediaIndex])
 
 	return (
-		<motion.div className="carousel-container">
-			<motion.div className="selected-media-container">
-				{visible && selectedMedia && selectedMedia.type === "video" && (
+		<motion.div className="video-carousel">
+			<motion.div className="video-carousel__selected">
+				{visible && selectedMedia?.type === "video" && (
 					<Video url={selectedMedia.url} />
 				)}
-				{visible && selectedMedia && selectedMedia.type === "image" && (
+				{visible && selectedMedia?.type === "image" && (
 					<motion.div
-						className="selected-image"
-						style={{ backgroundImage: `url(${selectedMedia?.url})` }}
+						className="video-carousel__image"
+						style={{ backgroundImage: `url(${selectedMedia.url})` }}
 					/>
 				)}
-				{!visible && selectedMedia && selectedMedia.type === "video" && (
-					<div className="video-card-placeholder">
-						<div className="placeholder"></div>
+				{!visible && selectedMedia?.type === "video" && (
+					<div className="video-carousel__placeholder">
+						<div className="placeholder" />
 					</div>
 				)}
 			</motion.div>
-			<motion.div className="carousel">
-				<div className="carousel__media">
-					{media &&
-						media.map((item, idx) => {
-							if (item.type == "video")
-								return (
-									<div
-										onClick={() => handleSelectedMediaChange(idx)}
-										style={{ backgroundImage: `url(${item.thumbnail})` }}
-										key={item.id}
-										className={`carousel__image ${
-											selectedMediaIndex === idx
-												? "carousel__image-selected"
-												: ""
-										}`}
-										ref={(el) => (carouselItemsRef.current[idx] = el)}
-									/>
-								)
-							if (item.type == "image")
-								return (
-									<div
-										onClick={() => handleSelectedMediaChange(idx)}
-										style={{ backgroundImage: `url(${item.url})` }}
-										key={item.id}
-										className={`carousel__image ${
-											selectedMediaIndex === idx
-												? "carousel__image-selected"
-												: ""
-										}`}
-										ref={(el) => (carouselItemsRef.current[idx] = el)}
-									/>
-								)
-						})}
+			<motion.div className="video-carousel__rail">
+				<div className="video-carousel__items">
+					{media?.map((item, idx) => (
+						<div
+							onClick={() => handleSelectedMediaChange(idx)}
+							style={{
+								backgroundImage: `url(${
+									item.type === "video" ? item.thumbnail : item.url
+								})`,
+							}}
+							key={item.id}
+							className={`video-carousel__thumb ${
+								selectedMediaIndex === idx
+									? "video-carousel__thumb--selected"
+									: ""
+							}`}
+							ref={(el) => {
+								if (el) {
+									carouselItemsRef.current[idx] = el
+								}
+							}}
+						/>
+					))}
 				</div>
 			</motion.div>
-			<div className="photo_bar">
+			<div className="video-carousel__handle">
 				<svg
 					width="170"
 					height="13"
