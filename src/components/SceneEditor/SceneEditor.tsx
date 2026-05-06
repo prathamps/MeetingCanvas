@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo } from "react"
 import {
 	MeetingScene,
+	SceneArtifact,
+	SceneArtifactAnimation,
 	SceneDocument,
 	SceneLayout,
 	SceneTimelineEvent,
@@ -8,10 +10,11 @@ import {
 } from "../../types/meetingCanvas"
 import { formatClock } from "../../utils/time"
 import {
-	getDocumentTotalTime,
 	moveTimelineEvent,
-	setSceneLayout,
+	moveSceneArtifact,
+	removeSceneArtifact,
 	sortTimeline,
+	updateSceneArtifact,
 	updateSceneField,
 	updateTimelineEvent,
 } from "../../utils/sceneDocument"
@@ -20,64 +23,47 @@ import "./SceneEditor.css"
 type SceneEditorProps = {
 	activeScene: MeetingScene
 	document: SceneDocument
-	jumpToTimelineEvent: (eventId: string) => void
+	onSelectArtifact: (artifactId: string) => void
 	resetScript: () => void
 	selectScene: (sceneId: string) => void
+	selectedArtifactId: string
 	updateDocument: (updater: (document: SceneDocument) => SceneDocument) => void
 }
 
 const sceneLayouts: SceneLayout[] = ["right-panel", "wide", "minimal"]
 const triggerTypes: SceneTriggerType[] = ["manual", "time", "gesture", "ai"]
+const animationTypes: SceneArtifactAnimation[] = ["none", "fade", "rise", "pulse"]
 
 export function SceneEditor({
 	activeScene,
 	document,
-	jumpToTimelineEvent,
+	onSelectArtifact,
 	resetScript,
 	selectScene,
+	selectedArtifactId,
 	updateDocument,
 }: SceneEditorProps) {
 	const orderedTimeline = useMemo(
 		() => sortTimeline(document.timeline),
 		[document.timeline]
 	)
-	const totalTime = Math.max(getDocumentTotalTime(document), 1)
-	const [selectedEventId, setSelectedEventId] = useState(
-		() =>
-			orderedTimeline.find((event) => event.sceneId === activeScene.id)?.id ??
-			orderedTimeline[0]?.id ??
-			""
+	const selectedEvent = orderedTimeline.find((e) => e.sceneId === activeScene.id)
+	const selectedArtifact = activeScene.artifacts?.find(
+		(a) => a.id === selectedArtifactId
 	)
 
 	useEffect(() => {
-		const activeEvent = orderedTimeline.find(
-			(event) => event.sceneId === activeScene.id
-		)
-		if (activeEvent) {
-			setSelectedEventId(activeEvent.id)
+		const artifacts = activeScene.artifacts ?? []
+		if (!artifacts.some((a) => a.id === selectedArtifactId)) {
+			onSelectArtifact(artifacts[artifacts.length - 1]?.id ?? "")
 		}
-	}, [activeScene.id, orderedTimeline])
+	}, [activeScene.artifacts, onSelectArtifact, selectedArtifactId])
 
-	const selectedEvent = orderedTimeline.find(
-		(event) => event.id === selectedEventId
-	)
-	const selectedScene = document.scenes.find(
-		(scene) => scene.id === selectedEvent?.sceneId
-	)
-
-	const selectEvent = (event: SceneTimelineEvent) => {
-		setSelectedEventId(event.id)
-		jumpToTimelineEvent(event.id)
-	}
-
-	if (!selectedEvent || !selectedScene) {
+	if (!selectedEvent) {
 		return (
-			<section className="panel-section scene-editor">
-				<div className="section-title">
-					<div>
-						<p className="eyebrow">Scene editor</p>
-						<h2>No scene selected</h2>
-					</div>
+			<section className="scene-editor">
+				<div className="scene-editor__header">
+					<h2>No scene selected</h2>
 					<button className="link-button" onClick={resetScript}>
 						Reset
 					</button>
@@ -87,130 +73,115 @@ export function SceneEditor({
 	}
 
 	return (
-		<section className="panel-section scene-editor">
-			<div className="section-title">
-				<div>
-					<p className="eyebrow">Scene editor</p>
-					<h2>{document.title}</h2>
-				</div>
+		<section className="scene-editor">
+			<div className="scene-editor__header">
+				<h2>{document.title}</h2>
 				<button className="link-button" onClick={resetScript}>
 					Reset
 				</button>
 			</div>
 
-			<TimelineEditor
-				events={orderedTimeline}
-				scenes={document.scenes}
-				selectedEventId={selectedEvent.id}
-				totalTime={totalTime}
-				onSelect={selectEvent}
-			/>
-
-			<CanvasPlacementEditor
-				scene={selectedScene}
-				onSelectLayout={(layout) =>
+			<ArtifactLibrary
+				scene={activeScene}
+				onSelectArtifact={onSelectArtifact}
+				selectedArtifactId={selectedArtifactId}
+				onUpdateArtifact={(artifactId, patch) =>
 					updateDocument((current) =>
-						setSceneLayout(current, selectedScene.id, layout)
+						updateSceneArtifact(current, activeScene.id, artifactId, patch)
 					)
 				}
 			/>
 
-			<SceneInspector
-				event={selectedEvent}
-				scene={selectedScene}
-				onMove={(direction) =>
-					updateDocument((current) =>
-						moveTimelineEvent(current, selectedEvent.id, direction)
-					)
-				}
-				onSelectScene={() => selectScene(selectedScene.id)}
-				onUpdateEvent={(patch) =>
-					updateDocument((current) =>
-						updateTimelineEvent(current, selectedEvent.id, patch)
-					)
-				}
-				onUpdateScene={(field, value) =>
-					updateDocument((current) =>
-						updateSceneField(current, selectedScene.id, field, value)
-					)
-				}
-			/>
+			<div className="scene-editor__inspector">
+				<SceneInspector
+					event={selectedEvent}
+					scene={activeScene}
+					selectedArtifact={selectedArtifact}
+					onMove={(direction) =>
+						updateDocument((current) =>
+							moveTimelineEvent(current, selectedEvent.id, direction)
+						)
+					}
+					onSelectScene={() => selectScene(activeScene.id)}
+					onUpdateEvent={(patch) =>
+						updateDocument((current) =>
+							updateTimelineEvent(current, selectedEvent.id, patch)
+						)
+					}
+					onUpdateScene={(field, value) =>
+						updateDocument((current) =>
+							updateSceneField(current, activeScene.id, field, value)
+						)
+					}
+					onUpdateArtifact={(artifactId, patch) =>
+						updateDocument((current) =>
+							updateSceneArtifact(current, activeScene.id, artifactId, patch)
+						)
+					}
+					onRemoveArtifact={(artifactId) => {
+						updateDocument((current) =>
+							removeSceneArtifact(current, activeScene.id, artifactId)
+						)
+						onSelectArtifact("")
+					}}
+					onMoveArtifact={(artifactId, direction) =>
+						updateDocument((current) =>
+							moveSceneArtifact(current, activeScene.id, artifactId, direction)
+						)
+					}
+				/>
+			</div>
 		</section>
 	)
 }
 
-type TimelineEditorProps = {
-	events: SceneTimelineEvent[]
-	scenes: MeetingScene[]
-	selectedEventId: string
-	totalTime: number
-	onSelect: (event: SceneTimelineEvent) => void
-}
-
-function TimelineEditor({
-	events,
-	scenes,
-	selectedEventId,
-	totalTime,
-	onSelect,
-}: TimelineEditorProps) {
-	const sceneById = new Map(scenes.map((scene) => [scene.id, scene]))
-
-	return (
-		<div className="scene-editor__timeline">
-			<div className="scene-editor__timeline-header">
-				<span>Timeline</span>
-				<strong>{formatClock(totalTime)}</strong>
-			</div>
-			<div className="scene-editor__track">
-				{events.map((event) => {
-					const scene = sceneById.get(event.sceneId)
-					const left = (event.startMs / totalTime) * 100
-					const width = Math.max((event.durationMs / totalTime) * 100, 8)
-					return (
-						<button
-							key={event.id}
-							className={`scene-editor__block ${
-								event.id === selectedEventId ? "selected" : ""
-							} ${event.enabled ? "" : "disabled"}`}
-							style={{ left: `${left}%`, width: `${width}%` }}
-							onClick={() => onSelect(event)}
-						>
-							<span>{formatClock(event.startMs)}</span>
-							<strong>{scene?.title ?? "Missing scene"}</strong>
-						</button>
-					)
-				})}
-			</div>
-		</div>
-	)
-}
-
-function CanvasPlacementEditor({
+function ArtifactLibrary({
 	scene,
-	onSelectLayout,
+	onSelectArtifact,
+	selectedArtifactId,
+	onUpdateArtifact,
 }: {
 	scene: MeetingScene
-	onSelectLayout: (layout: SceneLayout) => void
+	onSelectArtifact: (artifactId: string) => void
+	selectedArtifactId: string
+	onUpdateArtifact: (artifactId: string, patch: Partial<SceneArtifact>) => void
 }) {
+	const artifacts = [...(scene.artifacts ?? [])].sort((a, b) => b.zIndex - a.zIndex)
+
 	return (
-		<div className="scene-editor__canvas">
-			<div className="scene-editor__canvas-preview">
-				<div className={`scene-editor__region ${scene.layout}`}>
-					<span>{scene.layout}</span>
-				</div>
-				<div className="scene-editor__host-zone">Host camera</div>
+		<div className="scene-editor__artifacts">
+			<div className="scene-editor__panel-title">
+				<span>Layers</span>
+				<strong>{artifacts.length} layer{artifacts.length !== 1 ? "s" : ""}</strong>
 			</div>
-			<div className="scene-editor__layout-buttons">
-				{sceneLayouts.map((layout) => (
-					<button
-						key={layout}
-						className={scene.layout === layout ? "active" : ""}
-						onClick={() => onSelectLayout(layout)}
-					>
-						{layout}
-					</button>
-				))}
+			<div className="artifact-layers">
+				{artifacts.length ? (
+					artifacts.map((artifact) => (
+						<button
+							key={artifact.id}
+							className={artifact.id === selectedArtifactId ? "selected" : ""}
+							onClick={() => onSelectArtifact(artifact.id)}
+						>
+							<span
+								className={`artifact-layer__vis ${artifact.visible ? "" : "hidden"}`}
+								title={artifact.visible ? "Visible" : "Hidden"}
+								onClick={(e) => {
+									e.stopPropagation()
+									onUpdateArtifact(artifact.id, { visible: !artifact.visible })
+								}}
+							>
+								{artifact.visible ? "●" : "○"}
+							</span>
+							<strong>{artifact.name}</strong>
+							<span>{artifact.kind}</span>
+							<em>{artifact.visible ? "" : "off"}</em>
+						</button>
+					))
+				) : (
+					<p className="scene-editor__empty">
+						Drag an element from the left panel onto the canvas.
+					</p>
+				)}
 			</div>
 		</div>
 	)
@@ -219,144 +190,349 @@ function CanvasPlacementEditor({
 type SceneInspectorProps = {
 	event: SceneTimelineEvent
 	scene: MeetingScene
+	selectedArtifact?: SceneArtifact
 	onMove: (direction: "earlier" | "later") => void
 	onSelectScene: () => void
 	onUpdateEvent: (
-		patch: Partial<
-			Pick<SceneTimelineEvent, "durationMs" | "enabled" | "trigger">
-		>
+		patch: Partial<Pick<SceneTimelineEvent, "durationMs" | "enabled" | "trigger">>
 	) => void
-	onUpdateScene: <K extends keyof MeetingScene>(
-		field: K,
-		value: MeetingScene[K]
-	) => void
+	onUpdateScene: <K extends keyof MeetingScene>(field: K, value: MeetingScene[K]) => void
+	onUpdateArtifact: (artifactId: string, patch: Partial<SceneArtifact>) => void
+	onRemoveArtifact: (artifactId: string) => void
+	onMoveArtifact: (artifactId: string, direction: "up" | "down") => void
 }
 
 function SceneInspector({
 	event,
 	scene,
+	selectedArtifact,
 	onMove,
 	onSelectScene,
 	onUpdateEvent,
 	onUpdateScene,
+	onUpdateArtifact,
+	onRemoveArtifact,
+	onMoveArtifact,
 }: SceneInspectorProps) {
 	return (
-		<div className="scene-editor__inspector">
+		<>
+			<div className="scene-editor__panel-title">
+				<span>Effect Controls</span>
+				<strong>{scene.kind}</strong>
+			</div>
+
 			<div className="scene-editor__row">
 				<label>
-					<span>Title</span>
+					Title
 					<input
 						value={scene.title}
-						onChange={(change) => onUpdateScene("title", change.target.value)}
+						onChange={(e) => onUpdateScene("title", e.target.value)}
 					/>
 				</label>
 			</div>
 
 			<div className="scene-editor__row two">
 				<label>
-					<span>Start</span>
+					Start
 					<input value={formatClock(event.startMs)} readOnly />
 				</label>
 				<label>
-					<span>Duration</span>
+					Duration (s)
 					<input
 						type="number"
 						min={5}
 						value={Math.round(event.durationMs / 1000)}
-						onChange={(change) =>
-							onUpdateEvent({
-								durationMs: Number(change.target.value) * 1000,
-							})
-						}
+						onChange={(e) => onUpdateEvent({ durationMs: Number(e.target.value) * 1000 })}
 					/>
 				</label>
 			</div>
 
 			<div className="scene-editor__row two">
 				<label>
-					<span>Trigger</span>
+					Trigger
 					<select
 						value={event.trigger}
-						onChange={(change) =>
-							onUpdateEvent({
-								trigger: change.target.value as SceneTriggerType,
-							})
+						onChange={(e) =>
+							onUpdateEvent({ trigger: e.target.value as SceneTriggerType })
 						}
 					>
-						{triggerTypes.map((trigger) => (
-							<option key={trigger} value={trigger}>
-								{trigger}
+						{triggerTypes.map((t) => (
+							<option key={t} value={t}>
+								{t}
 							</option>
 						))}
 					</select>
 				</label>
 				<label>
-					<span>Status</span>
+					Canvas region
+					<select
+						value={scene.layout}
+						onChange={(e) => onUpdateScene("layout", e.target.value as SceneLayout)}
+					>
+						{sceneLayouts.map((l) => (
+							<option key={l} value={l}>
+								{l}
+							</option>
+						))}
+					</select>
+				</label>
+			</div>
+
+			<div className="scene-editor__row two">
+				<label>
+					Status
 					<select
 						value={event.enabled ? "enabled" : "disabled"}
-						onChange={(change) =>
-							onUpdateEvent({ enabled: change.target.value === "enabled" })
-						}
+						onChange={(e) => onUpdateEvent({ enabled: e.target.value === "enabled" })}
 					>
 						<option value="enabled">enabled</option>
 						<option value="disabled">disabled</option>
 					</select>
 				</label>
-			</div>
-
-			<div className="scene-editor__row">
 				<label>
-					<span>Eyebrow</span>
+					Eyebrow
 					<input
 						value={scene.eyebrow}
-						onChange={(change) => onUpdateScene("eyebrow", change.target.value)}
+						onChange={(e) => onUpdateScene("eyebrow", e.target.value)}
 					/>
 				</label>
 			</div>
 
 			<div className="scene-editor__row">
 				<label>
-					<span>Description</span>
+					Description
 					<textarea
 						value={scene.description}
-						onChange={(change) =>
-							onUpdateScene("description", change.target.value)
-						}
+						onChange={(e) => onUpdateScene("description", e.target.value)}
 					/>
 				</label>
 			</div>
 
 			<div className="scene-editor__row two">
 				<label>
-					<span>Cues</span>
+					Cues
 					<textarea
 						value={scene.cues.join("\n")}
-						onChange={(change) =>
-							onUpdateScene(
-								"cues",
-								change.target.value.split("\n").filter(Boolean)
-							)
+						onChange={(e) =>
+							onUpdateScene("cues", e.target.value.split("\n").filter(Boolean))
 						}
 					/>
 				</label>
 				<label>
-					<span>AI moments</span>
+					AI moments
 					<textarea
 						value={scene.aiMoments.join("\n")}
-						onChange={(change) =>
-							onUpdateScene(
-								"aiMoments",
-								change.target.value.split("\n").filter(Boolean)
-							)
+						onChange={(e) =>
+							onUpdateScene("aiMoments", e.target.value.split("\n").filter(Boolean))
 						}
 					/>
 				</label>
 			</div>
 
 			<div className="scene-editor__actions">
-				<button onClick={() => onMove("earlier")}>Move earlier</button>
-				<button onClick={() => onMove("later")}>Move later</button>
-				<button onClick={onSelectScene}>Preview live</button>
+				<button onClick={() => onMove("earlier")}>← Earlier</button>
+				<button onClick={() => onMove("later")}>Later →</button>
+				<button onClick={onSelectScene}>Preview</button>
+			</div>
+
+			{selectedArtifact ? (
+				<ArtifactInspector
+					artifact={selectedArtifact}
+					onMoveArtifact={onMoveArtifact}
+					onRemoveArtifact={onRemoveArtifact}
+					onUpdateArtifact={onUpdateArtifact}
+				/>
+			) : (
+				<div className="scene-editor__empty-block">
+					Select a layer to edit its position, style, and animation.
+				</div>
+			)}
+		</>
+	)
+}
+
+function ArtifactInspector({
+	artifact,
+	onMoveArtifact,
+	onRemoveArtifact,
+	onUpdateArtifact,
+}: {
+	artifact: SceneArtifact
+	onMoveArtifact: (artifactId: string, direction: "up" | "down") => void
+	onRemoveArtifact: (artifactId: string) => void
+	onUpdateArtifact: (artifactId: string, patch: Partial<SceneArtifact>) => void
+}) {
+	const updateNum = (field: keyof SceneArtifact, value: string) =>
+		onUpdateArtifact(artifact.id, { [field]: Number(value) } as Partial<SceneArtifact>)
+
+	return (
+		<div className="artifact-inspector">
+			<div className="scene-editor__panel-title">
+				<span>Layer Controls</span>
+				<strong>{artifact.kind}</strong>
+			</div>
+
+			<div className="scene-editor__row two">
+				<label>
+					Name
+					<input
+						value={artifact.name}
+						onChange={(e) => onUpdateArtifact(artifact.id, { name: e.target.value })}
+					/>
+				</label>
+				<label>
+					Visible
+					<select
+						value={artifact.visible ? "visible" : "hidden"}
+						onChange={(e) =>
+							onUpdateArtifact(artifact.id, {
+								visible: e.target.value === "visible",
+							})
+						}
+					>
+						<option value="visible">visible</option>
+						<option value="hidden">hidden</option>
+					</select>
+				</label>
+			</div>
+
+			{artifact.kind !== "shape" && artifact.kind !== "image" ? (
+				<div className="scene-editor__row">
+					<label>
+						Text
+						<input
+							value={artifact.text ?? ""}
+							onChange={(e) => onUpdateArtifact(artifact.id, { text: e.target.value })}
+						/>
+					</label>
+				</div>
+			) : null}
+
+			{artifact.kind === "image" ? (
+				<div className="scene-editor__row">
+					<label>
+						Image URL
+						<input
+							value={artifact.imageUrl ?? ""}
+							placeholder="/image/1.png or https://..."
+							onChange={(e) =>
+								onUpdateArtifact(artifact.id, { imageUrl: e.target.value })
+							}
+						/>
+					</label>
+				</div>
+			) : null}
+
+			<div className="scene-editor__row two">
+				<label>
+					X %
+					<input
+						type="number"
+						min={0}
+						max={100}
+						value={artifact.x}
+						onChange={(e) => updateNum("x", e.target.value)}
+					/>
+				</label>
+				<label>
+					Y %
+					<input
+						type="number"
+						min={0}
+						max={100}
+						value={artifact.y}
+						onChange={(e) => updateNum("y", e.target.value)}
+					/>
+				</label>
+			</div>
+
+			<div className="scene-editor__row two">
+				<label>
+					Width %
+					<input
+						type="number"
+						min={4}
+						max={100}
+						value={artifact.width}
+						onChange={(e) => updateNum("width", e.target.value)}
+					/>
+				</label>
+				<label>
+					Height %
+					<input
+						type="number"
+						min={4}
+						max={100}
+						value={artifact.height}
+						onChange={(e) => updateNum("height", e.target.value)}
+					/>
+				</label>
+			</div>
+
+			<div className="scene-editor__row two">
+				<label>
+					Text color
+					<input
+						type="color"
+						value={artifact.color}
+						onChange={(e) => onUpdateArtifact(artifact.id, { color: e.target.value })}
+					/>
+				</label>
+				<label>
+					Background
+					<input
+						value={artifact.background}
+						onChange={(e) =>
+							onUpdateArtifact(artifact.id, { background: e.target.value })
+						}
+					/>
+				</label>
+			</div>
+
+			<div className="scene-editor__row two">
+				<label>
+					Opacity
+					<input
+						type="number"
+						min={0}
+						max={1}
+						step={0.05}
+						value={artifact.opacity}
+						onChange={(e) => updateNum("opacity", e.target.value)}
+					/>
+				</label>
+				<label>
+					Animation
+					<select
+						value={artifact.animation}
+						onChange={(e) =>
+							onUpdateArtifact(artifact.id, {
+								animation: e.target.value as SceneArtifactAnimation,
+							})
+						}
+					>
+						{animationTypes.map((a) => (
+							<option key={a} value={a}>
+								{a}
+							</option>
+						))}
+					</select>
+				</label>
+			</div>
+
+			<div className="scene-editor__actions">
+				<button onClick={() => onMoveArtifact(artifact.id, "down")}>↓ Down</button>
+				<button onClick={() => onMoveArtifact(artifact.id, "up")}>↑ Up</button>
+				<button
+					onClick={() => onRemoveArtifact(artifact.id)}
+					style={{
+						color: "var(--red)",
+						borderColor: "rgba(224,82,82,0.3)",
+						background: "rgba(224,82,82,0.08)",
+					}}
+				>
+					Delete
+				</button>
 			</div>
 		</div>
 	)

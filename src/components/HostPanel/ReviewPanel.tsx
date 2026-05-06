@@ -1,4 +1,5 @@
 import { MeetingScene } from "../../types/meetingCanvas"
+import { formatClock } from "../../utils/time"
 
 type ReviewPanelProps = {
 	scenes: MeetingScene[]
@@ -6,34 +7,47 @@ type ReviewPanelProps = {
 	lastAiMoment: string
 }
 
-export function ReviewPanel({
-	scenes,
-	activeScene,
-	lastAiMoment,
-}: ReviewPanelProps) {
+export function ReviewPanel({ scenes, activeScene, lastAiMoment }: ReviewPanelProps) {
+	const totalMs = scenes.reduce((sum, s) => sum + s.durationMs, 0)
+	const enabledCount = scenes.filter((s) => s.enabled).length
+
 	return (
 		<section className="panel-section review-panel">
-			<p className="eyebrow">Product shape</p>
-			<h2>What this is proving</h2>
-			<p>
-				MeetingCanvas is strongest as operator software for live visual
-				facilitation: prepare a run, control the canvas in the meeting, and let
-				AI or gestures surface scenes at the right moment.
-			</p>
+			<div>
+				<p className="eyebrow">Session review</p>
+				<h2>Run summary</h2>
+				<p>
+					MeetingCanvas runs live visual facilitation: scenes for presence,
+					concepts, timelines, media, and decisions — all navigable by gesture or
+					AI routing.
+				</p>
+			</div>
+
 			<div className="review-stats">
 				<div>
 					<span>Scenes</span>
 					<strong>{scenes.length}</strong>
 				</div>
 				<div>
-					<span>Current</span>
-					<strong>{activeScene.kind}</strong>
+					<span>Enabled</span>
+					<strong>{enabledCount}</strong>
+				</div>
+				<div>
+					<span>Duration</span>
+					<strong>{formatClock(totalMs)}</strong>
+				</div>
+				<div>
+					<span>Active kind</span>
+					<strong style={{ fontSize: 14 }}>{activeScene.kind}</strong>
 				</div>
 			</div>
-			<div className="next-card">
-				<span>Latest routed moment</span>
-				<strong>{lastAiMoment}</strong>
-			</div>
+
+			{lastAiMoment && (
+				<div className="next-card">
+					<span>Last AI route</span>
+					<strong>{lastAiMoment}</strong>
+				</div>
+			)}
 		</section>
 	)
 }

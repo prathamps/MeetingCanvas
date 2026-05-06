@@ -17,6 +17,34 @@ export type MediaAsset = {
 	thumbnail?: string
 }
 
+export type SceneArtifactKind =
+	| "lower-third"
+	| "callout"
+	| "badge"
+	| "image"
+	| "shape"
+
+export type SceneArtifactAnimation = "none" | "fade" | "rise" | "pulse"
+
+export type SceneArtifact = {
+	id: string
+	name: string
+	kind: SceneArtifactKind
+	text?: string
+	imageUrl?: string
+	x: number
+	y: number
+	width: number
+	height: number
+	opacity: number
+	color: string
+	background: string
+	borderRadius: number
+	zIndex: number
+	animation: SceneArtifactAnimation
+	visible: boolean
+}
+
 export type MeetingScene = {
 	id: string
 	kind: SceneKind
@@ -27,6 +55,7 @@ export type MeetingScene = {
 	enabled: boolean
 	layout: SceneLayout
 	media?: MediaAsset[]
+	artifacts?: SceneArtifact[]
 	cues: string[]
 	aiMoments: string[]
 }
@@ -71,6 +100,8 @@ export type GestureState = {
 }
 
 export type WorkspaceMode = "prepare" | "live" | "review"
+
+export type AppPage = "live" | "creator"
 
 export type MediaNavigationSignal = {
 	direction: "next" | "previous"

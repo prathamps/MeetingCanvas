@@ -1,0 +1,49 @@
+import { AppPage } from "../../types/meetingCanvas"
+
+type AppShellProps = {
+	currentPage: AppPage
+	onSelectPage: (page: AppPage) => void
+	children: React.ReactNode
+}
+
+export function AppShell({ currentPage, onSelectPage, children }: AppShellProps) {
+	return (
+		<div className="app-shell">
+			<header className="app-shell__bar">
+				<div className="app-shell__logo">
+					<div className="app-shell__logo-mark">MC</div>
+					<span className="app-shell__logo-text">MeetingCanvas</span>
+				</div>
+
+				<div className="app-shell__sep" />
+
+				<span className="app-shell__project">
+					{currentPage === "creator" ? "Scene Creator" : "Live Room"}
+				</span>
+
+				<nav className="app-shell__nav" aria-label="Primary">
+					<button
+						className={currentPage === "live" ? "active" : ""}
+						onClick={() => onSelectPage("live")}
+					>
+						Live
+					</button>
+					<button
+						className={currentPage === "creator" ? "active" : ""}
+						onClick={() => onSelectPage("creator")}
+					>
+						Creator
+					</button>
+				</nav>
+
+				<div className="app-shell__sep" />
+
+				<div className="app-shell__status">
+					<div className="app-shell__status-dot" />
+					<span>Auto-saved</span>
+				</div>
+			</header>
+			<main>{children}</main>
+		</div>
+	)
+}

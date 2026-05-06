@@ -1,0 +1,58 @@
+.artifact-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 7;
+	pointer-events: none;
+}
+
+.artifact {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+	backdrop-filter: blur(12px);
+}
+
+.artifact span {
+	width: 100%;
+	padding: 8px 12px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: clamp(10px, 1vw, 18px);
+	font-weight: 850;
+	letter-spacing: 0;
+	text-align: center;
+}
+
+.artifact--lower-third {
+	justify-content: flex-start;
+}
+
+.artifact--lower-third span {
+	text-align: left;
+}
+
+.artifact--badge span {
+	font-size: clamp(9px, 0.78vw, 14px);
+	text-transform: uppercase;
+}
+
+.artifact--callout span {
+	white-space: normal;
+	line-height: 1.2;
+}
+
+.artifact--image {
+	background: transparent;
+}
+
+.artifact--image img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}

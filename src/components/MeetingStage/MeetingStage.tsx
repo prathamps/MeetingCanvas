@@ -14,6 +14,7 @@ type MeetingStageProps = {
 	remainingMs: number
 	sceneProgress: number
 	setViewerMode: (updater: (current: boolean) => boolean) => void
+	showArtifacts?: boolean
 	viewerMode: boolean
 	webcamRef: RefObject<Webcam>
 	onCameraReady: () => void
@@ -30,11 +31,14 @@ export function MeetingStage({
 	remainingMs,
 	sceneProgress,
 	setViewerMode,
+	showArtifacts = true,
 	viewerMode,
 	webcamRef,
 	onCameraReady,
 	onCameraError,
 }: MeetingStageProps) {
+	const modeLabel = paused ? "Paused" : autoAdvance ? "Timed" : "Manual"
+
 	return (
 		<main className="stage">
 			<Webcam
@@ -66,18 +70,27 @@ export function MeetingStage({
 				<SceneRenderer
 					scene={activeScene}
 					mediaNavigation={mediaNavigation}
+					showArtifacts={showArtifacts}
 				/>
 			)}
 
 			<div className="stage-status">
-				<span>{paused ? "Paused" : autoAdvance ? "Timed" : "Manual"}</span>
+				<div
+					className={`stage-status__dot ${paused ? "stage-status__dot--paused" : ""}`}
+				/>
+				<span className={`stage-status__mode ${paused ? "stage-status__mode--paused" : ""}`}>
+					{modeLabel}
+				</span>
+				<span style={{ color: "var(--text-muted)" }}>·</span>
 				<span>{activeScene.title}</span>
 			</div>
 
 			<div className="stage-timer">
-				<div>
-					<span>{autoAdvance ? "Auto timing" : "Manual control"}</span>
-					<strong>{formatClock(remainingMs)}</strong>
+				<div className="stage-timer__header">
+					<span className="stage-timer__label">
+						{autoAdvance ? "Auto timing" : "Manual"}
+					</span>
+					<span className="stage-timer__time">{formatClock(remainingMs)}</span>
 				</div>
 				<div className="stage-progress">
 					<span style={{ width: `${sceneProgress * 100}%` }} />
@@ -86,7 +99,7 @@ export function MeetingStage({
 
 			<button
 				className="viewer-toggle"
-				onClick={() => setViewerMode((current) => !current)}
+				onClick={() => setViewerMode((c) => !c)}
 			>
 				{viewerMode ? "Show controls" : "Viewer output"}
 			</button>

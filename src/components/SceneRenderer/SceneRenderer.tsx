@@ -7,15 +7,21 @@ import Saahaya from "../Saahaya/Saahaya"
 import Timeline from "../Timeline/Timeline"
 import Toastmasters from "../Toastmasters/Toastmasters"
 import VideoCarousel from "../VideoCarousel/VideoCarousel"
+import { ArtifactOverlay } from "../ArtifactOverlay/ArtifactOverlay"
 import { asImageAssets, asMediaAssets } from "../../utils/mediaAdapters"
 import { MediaNavigationSignal, MeetingScene } from "../../types/meetingCanvas"
 
 type SceneRendererProps = {
 	scene: MeetingScene
 	mediaNavigation?: MediaNavigationSignal
+	showArtifacts?: boolean
 }
 
-export function SceneRenderer({ scene, mediaNavigation }: SceneRendererProps) {
+export function SceneRenderer({
+	scene,
+	mediaNavigation,
+	showArtifacts = true,
+}: SceneRendererProps) {
 	return (
 		<motion.section
 			key={scene.id}
@@ -27,6 +33,7 @@ export function SceneRenderer({ scene, mediaNavigation }: SceneRendererProps) {
 		>
 			<SceneVisual scene={scene} mediaNavigation={mediaNavigation} />
 			<SceneInfo scene={scene} />
+			{showArtifacts ? <ArtifactOverlay artifacts={scene.artifacts} /> : null}
 		</motion.section>
 	)
 }

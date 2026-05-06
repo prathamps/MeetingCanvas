@@ -1,5 +1,6 @@
 import {
 	MeetingScene,
+	SceneArtifact,
 	SceneDocument,
 	SceneLayout,
 	SceneTimelineEvent,
@@ -63,6 +64,84 @@ export const updateSceneField = <K extends keyof MeetingScene>(
 		scene.id === sceneId ? { ...scene, [field]: value } : scene
 	),
 })
+
+export const updateScene = (
+	document: SceneDocument,
+	sceneId: string,
+	updater: (scene: MeetingScene) => MeetingScene
+): SceneDocument => ({
+	...document,
+	updatedAt: new Date().toISOString(),
+	scenes: document.scenes.map((scene) =>
+		scene.id === sceneId ? updater(scene) : scene
+	),
+})
+
+export const addSceneArtifact = (
+	document: SceneDocument,
+	sceneId: string,
+	artifact: SceneArtifact
+) =>
+	updateScene(document, sceneId, (scene) => ({
+		...scene,
+		artifacts: [...(scene.artifacts ?? []), artifact],
+	}))
+
+export const updateSceneArtifact = (
+	document: SceneDocument,
+	sceneId: string,
+	artifactId: string,
+	patch: Partial<SceneArtifact>
+) =>
+	updateScene(document, sceneId, (scene) => ({
+		...scene,
+		artifacts: (scene.artifacts ?? []).map((artifact) =>
+			artifact.id === artifactId ? { ...artifact, ...patch } : artifact
+		),
+	}))
+
+export const removeSceneArtifact = (
+	document: SceneDocument,
+	sceneId: string,
+	artifactId: string
+) =>
+	updateScene(document, sceneId, (scene) => ({
+		...scene,
+		artifacts: (scene.artifacts ?? []).filter(
+			(artifact) => artifact.id !== artifactId
+		),
+	}))
+
+export const moveSceneArtifact = (
+	document: SceneDocument,
+	sceneId: string,
+	artifactId: string,
+	direction: "up" | "down"
+) =>
+	updateScene(document, sceneId, (scene) => {
+		const artifacts = [...(scene.artifacts ?? [])].sort(
+			(a, b) => a.zIndex - b.zIndex
+		)
+		const index = artifacts.findIndex((artifact) => artifact.id === artifactId)
+		const swapIndex = direction === "up" ? index + 1 : index - 1
+
+		if (index < 0 || swapIndex < 0 || swapIndex >= artifacts.length) {
+			return scene
+		}
+
+		const next = [...artifacts]
+		const target = next[index]
+		next[index] = next[swapIndex]
+		next[swapIndex] = target
+
+		return {
+			...scene,
+			artifacts: next.map((artifact, nextIndex) => ({
+				...artifact,
+				zIndex: nextIndex + 1,
+			})),
+		}
+	})
 
 export const updateTimelineEvent = (
 	document: SceneDocument,

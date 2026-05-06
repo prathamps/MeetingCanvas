@@ -28,12 +28,12 @@ export function LivePanel({
 			<section className="panel-section now-next">
 				<div>
 					<p className="eyebrow">Current cue</p>
-					<h2>{activeScene.eyebrow}</h2>
+					<h2>{activeScene.eyebrow || activeScene.title}</h2>
 					<p>{activeScene.description}</p>
 				</div>
 				<div className="next-card">
-					<span>Next</span>
-					<strong>{nextScene?.title ?? "End"}</strong>
+					<span>Up next</span>
+					<strong>{nextScene?.title ?? "End of run"}</strong>
 				</div>
 			</section>
 
@@ -44,7 +44,7 @@ export function LivePanel({
 						<input
 							type="checkbox"
 							checked={gestureEnabled}
-							onChange={() => setGestureEnabled((current) => !current)}
+							onChange={() => setGestureEnabled((c) => !c)}
 						/>
 						<span />
 					</label>
@@ -54,27 +54,38 @@ export function LivePanel({
 					<span>{gestureState.message}</span>
 				</div>
 				<p className="microcopy">
-					Swipe to move media, pinch to pause, open palm to reveal, point to
-					dismiss.
+					Swipe to navigate, pinch to pause, open palm to reveal, point to dismiss.
 				</p>
 			</section>
 
 			<section className="panel-section">
 				<div className="section-title">
-					<h2>AI moment simulator</h2>
+					<h2>AI moment router</h2>
 				</div>
 				<textarea
 					value={simulatedPrompt}
-					onChange={(event) => setSimulatedPrompt(event.target.value)}
-					placeholder="Example: decision made, show the example, timeline came up"
+					onChange={(e) => setSimulatedPrompt(e.target.value)}
+					placeholder="e.g. decision made, show the timeline, context came up"
+					onKeyDown={(e) => {
+						if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && simulatedPrompt.trim()) {
+							e.preventDefault()
+							simulateAiMoment(simulatedPrompt)
+						}
+					}}
 				/>
 				<button
+					className="primary-action"
+					style={{ width: "100%" }}
 					onClick={() => simulateAiMoment(simulatedPrompt)}
 					disabled={!simulatedPrompt.trim()}
 				>
 					Route moment
 				</button>
-				<p className="microcopy">{lastAiMoment}</p>
+				{lastAiMoment && (
+					<p className="microcopy" style={{ marginTop: 6 }}>
+						{lastAiMoment}
+					</p>
+				)}
 			</section>
 
 			<section className="panel-section">
