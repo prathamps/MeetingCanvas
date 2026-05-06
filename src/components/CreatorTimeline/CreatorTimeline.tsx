@@ -7,12 +7,14 @@ type CreatorTimelineProps = {
 	activeSceneId: string
 	document: SceneDocument
 	jumpToTimelineEvent: (eventId: string) => void
+	height?: number
 }
 
 export function CreatorTimeline({
 	activeSceneId,
 	document,
 	jumpToTimelineEvent,
+	height,
 }: CreatorTimelineProps) {
 	const events = sortTimeline(document.timeline)
 	const totalTime = Math.max(getDocumentTotalTime(document), 1)
@@ -31,7 +33,10 @@ export function CreatorTimeline({
 	})
 
 	return (
-		<section className="creator-timeline panel-chrome">
+		<section
+			className="creator-timeline panel-chrome"
+			style={height !== undefined ? { height, minHeight: height } : undefined}
+		>
 			<div className="creator-timeline__header">
 				<div className="creator-timeline__header-left">
 					<span className="creator-timeline__title">Timeline</span>

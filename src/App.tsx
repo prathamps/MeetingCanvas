@@ -6,15 +6,20 @@ import { AppShell } from "./components/AppShell/AppShell"
 import { CreatorPage } from "./components/CreatorPage/CreatorPage"
 import { HostPanel } from "./components/HostPanel/HostPanel"
 import { MeetingStage } from "./components/MeetingStage/MeetingStage"
+import { PanelDragger } from "./components/PanelDragger/PanelDragger"
 import { useGestureControls } from "./hooks/useGestureControls"
 import { useMeetingRun } from "./hooks/useMeetingRun"
 import { AppPage } from "./types/meetingCanvas"
+
+const MIN_HOST_WIDTH = 280
+const MAX_HOST_WIDTH = 520
 
 export default function App() {
 	const webcamRef = useRef<Webcam>(null)
 	const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
 	const [cameraError, setCameraError] = useState("")
 	const [currentPage, setCurrentPage] = useState<AppPage>("live")
+	const [hostPanelWidth, setHostPanelWidth] = useState(360)
 	const run = useMeetingRun()
 
 	const gestureState = useGestureControls({
@@ -23,7 +28,7 @@ export default function App() {
 		onGesture: run.handleGesture,
 	})
 
-	// Stable ref so keyboard handler doesn't need to re-subscribe on each render
+	// Stable ref so keyboard handler doesn't re-subscribe on every render
 	const runRef = useRef(run)
 	runRef.current = run
 
@@ -104,50 +109,69 @@ export default function App() {
 					webcamRef={webcamRef}
 				/>
 			) : (
-				<div className={`meeting-canvas ${run.viewerMode ? "viewer-mode" : ""}`}>
-					<MeetingStage
-						activeScene={run.activeScene}
-						autoAdvance={run.autoAdvance}
-						cameraError={cameraError}
-						mediaNavigation={run.mediaNavigation}
-						overlayHidden={run.overlayHidden}
-						paused={run.paused}
-						remainingMs={run.remainingMs}
-						sceneProgress={run.sceneProgress}
-						setViewerMode={run.setViewerMode}
-						viewerMode={run.viewerMode}
-						webcamRef={webcamRef}
-						onCameraReady={handleCameraReady}
-						onCameraError={setCameraError}
-					/>
-
-					{!run.viewerMode && (
-						<HostPanel
+				<div className="meeting-canvas">
+					{/* Stage fills remaining space */}
+					<div className="meeting-canvas__stage">
+						<MeetingStage
 							activeScene={run.activeScene}
 							autoAdvance={run.autoAdvance}
-							enabledScenes={run.enabledScenes}
-							gestureEnabled={run.gestureEnabled}
-							gestureState={gestureState}
-							lastAiMoment={run.lastAiMoment}
-							nextScene={run.nextScene}
+							cameraError={cameraError}
+							mediaNavigation={run.mediaNavigation}
 							overlayHidden={run.overlayHidden}
 							paused={run.paused}
 							remainingMs={run.remainingMs}
-							runProgress={run.runProgress}
-							setActiveIndex={run.setActiveIndex}
-							setAutoAdvance={run.setAutoAdvance}
-							setGestureEnabled={run.setGestureEnabled}
-							setOverlayHidden={run.setOverlayHidden}
-							setPaused={run.setPaused}
-							setSimulatedPrompt={run.setSimulatedPrompt}
-							setWorkspaceMode={run.setWorkspaceMode}
-							simulateAiMoment={run.simulateAiMoment}
-							simulatedPrompt={run.simulatedPrompt}
-							totalRunTime={run.totalRunTime}
-							workspaceMode={run.workspaceMode}
-							goNext={run.goNext}
-							goPrevious={run.goPrevious}
+							sceneProgress={run.sceneProgress}
+							setViewerMode={run.setViewerMode}
+							viewerMode={run.viewerMode}
+							webcamRef={webcamRef}
+							onCameraReady={handleCameraReady}
+							onCameraError={setCameraError}
 						/>
+					</div>
+
+					{/* Resizable host panel */}
+					{!run.viewerMode && (
+						<>
+							<PanelDragger
+								direction="vertical"
+								onResize={(delta) =>
+									setHostPanelWidth((w) =>
+										Math.max(MIN_HOST_WIDTH, Math.min(MAX_HOST_WIDTH, w - delta))
+									)
+								}
+							/>
+							<div
+								className="meeting-canvas__host"
+								style={{ width: hostPanelWidth }}
+							>
+								<HostPanel
+									activeScene={run.activeScene}
+									autoAdvance={run.autoAdvance}
+									enabledScenes={run.enabledScenes}
+									gestureEnabled={run.gestureEnabled}
+									gestureState={gestureState}
+									lastAiMoment={run.lastAiMoment}
+									nextScene={run.nextScene}
+									overlayHidden={run.overlayHidden}
+									paused={run.paused}
+									remainingMs={run.remainingMs}
+									runProgress={run.runProgress}
+									setActiveIndex={run.setActiveIndex}
+									setAutoAdvance={run.setAutoAdvance}
+									setGestureEnabled={run.setGestureEnabled}
+									setOverlayHidden={run.setOverlayHidden}
+									setPaused={run.setPaused}
+									setSimulatedPrompt={run.setSimulatedPrompt}
+									setWorkspaceMode={run.setWorkspaceMode}
+									simulateAiMoment={run.simulateAiMoment}
+									simulatedPrompt={run.simulatedPrompt}
+									totalRunTime={run.totalRunTime}
+									workspaceMode={run.workspaceMode}
+									goNext={run.goNext}
+									goPrevious={run.goPrevious}
+								/>
+							</div>
+						</>
 					)}
 				</div>
 			)}

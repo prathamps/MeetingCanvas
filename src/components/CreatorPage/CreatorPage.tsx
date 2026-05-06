@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { ArtifactCanvasEditor } from "../ArtifactCanvasEditor/ArtifactCanvasEditor"
 import { CreatorTimeline } from "../CreatorTimeline/CreatorTimeline"
+import { PanelDragger } from "../PanelDragger/PanelDragger"
 import { SceneEditor } from "../SceneEditor/SceneEditor"
 import { MeetingStage } from "../MeetingStage/MeetingStage"
 import { artifactPresets } from "../../data/artifactPresets"
@@ -32,6 +33,13 @@ type CreatorPageProps = {
 	webcamRef: React.RefObject<import("react-webcam").default>
 }
 
+const MIN_LEFT = 160
+const MAX_LEFT = 420
+const MIN_RIGHT = 240
+const MAX_RIGHT = 520
+const MIN_TIMELINE = 96
+const MAX_TIMELINE = 320
+
 export function CreatorPage({
 	activeScene,
 	cameraError,
@@ -51,6 +59,11 @@ export function CreatorPage({
 	const eventCount = document.timeline.length
 	const totalTime = getDocumentTotalTime(document)
 	const [selectedArtifactId, setSelectedArtifactId] = useState("")
+
+	// Panel size state
+	const [leftWidth, setLeftWidth] = useState(240)
+	const [rightWidth, setRightWidth] = useState(320)
+	const [timelineHeight, setTimelineHeight] = useState(140)
 
 	useEffect(() => {
 		const artifacts = activeScene.artifacts ?? []
@@ -94,8 +107,11 @@ export function CreatorPage({
 
 	return (
 		<main className="creator-page">
-			{/* Left: Project panel */}
-			<aside className="creator-page__project panel-chrome">
+			{/* ── Left: Project panel ────────────────────── */}
+			<aside
+				className="creator-page__project panel-chrome"
+				style={{ width: leftWidth, minWidth: leftWidth }}
+			>
 				<div className="panel-chrome__header">
 					<span>Project</span>
 					<strong>{document.title}</strong>
@@ -161,69 +177,107 @@ export function CreatorPage({
 				</div>
 			</aside>
 
-			{/* Center: Canvas */}
-			<section className="creator-page__composition panel-chrome">
-				<div className="canvas-toolbar">
-					<span className="canvas-toolbar__scene">
-						{activeScene.title}
-						<span className="canvas-toolbar__scene-sub">/ {activeScene.layout}</span>
-					</span>
-					<div className="canvas-toolbar__sep" />
-					<span className="canvas-toolbar__zoom-label">100%</span>
-					<div className="canvas-toolbar__sep" />
-					<button
-						className="canvas-toolbar__btn"
-						title="Fit to frame"
-						aria-label="Fit canvas to frame"
-					>
-						⊡
-					</button>
-					<button
-						className="canvas-toolbar__btn"
-						title="Toggle grid"
-						aria-label="Toggle grid overlay"
-					>
-						⊞
-					</button>
-				</div>
+			{/* ── Dragger: left ↔ center ─────────────────── */}
+			<PanelDragger
+				direction="vertical"
+				onResize={(delta) =>
+					setLeftWidth((w) => Math.max(MIN_LEFT, Math.min(MAX_LEFT, w + delta)))
+				}
+			/>
 
-				<div className="creator-page__stage-frame">
-					<div className="creator-page__canvas-shell">
-						<div className="creator-page__canvas-hint">
-							<span>Drop elements here</span>
-							<strong>
-								{selectedArtifactId ? "Layer selected" : "No selection"}
-							</strong>
-						</div>
-						<MeetingStage
-							activeScene={activeScene}
-							autoAdvance={false}
-							cameraError={cameraError}
-							mediaNavigation={mediaNavigation}
-							overlayHidden={false}
-							paused={false}
-							remainingMs={activeScene.durationMs}
-							sceneProgress={sceneProgress}
-							setViewerMode={setViewerMode}
-							showArtifacts={false}
-							viewerMode={false}
-							webcamRef={webcamRef}
-							onCameraReady={onCameraReady}
-							onCameraError={onCameraError}
-						/>
-						<ArtifactCanvasEditor
-							artifacts={activeScene.artifacts}
-							selectedArtifactId={selectedArtifactId}
-							onDropPreset={addArtifactFromPreset}
-							onSelectArtifact={setSelectedArtifactId}
-							onUpdateArtifact={updateArtifact}
-						/>
+			{/* ── Center column: canvas + timeline ──────── */}
+			<div className="creator-page__center">
+				<section className="creator-page__composition panel-chrome">
+					<div className="canvas-toolbar">
+						<span className="canvas-toolbar__scene">
+							{activeScene.title}
+							<span className="canvas-toolbar__scene-sub">/ {activeScene.layout}</span>
+						</span>
+						<div className="canvas-toolbar__sep" />
+						<span className="canvas-toolbar__zoom-label">100%</span>
+						<div className="canvas-toolbar__sep" />
+						<button
+							className="canvas-toolbar__btn"
+							title="Fit to frame"
+							aria-label="Fit canvas to frame"
+						>
+							⊡
+						</button>
+						<button
+							className="canvas-toolbar__btn"
+							title="Toggle grid"
+							aria-label="Toggle grid overlay"
+						>
+							⊞
+						</button>
 					</div>
-				</div>
-			</section>
 
-			{/* Right: Editor */}
-			<section className="creator-page__editor">
+					<div className="creator-page__stage-frame">
+						<div className="creator-page__canvas-shell">
+							<div className="creator-page__canvas-hint">
+								<span>Drop elements here</span>
+								<strong>
+									{selectedArtifactId ? "Layer selected" : "No selection"}
+								</strong>
+							</div>
+							<MeetingStage
+								activeScene={activeScene}
+								autoAdvance={false}
+								cameraError={cameraError}
+								mediaNavigation={mediaNavigation}
+								overlayHidden={false}
+								paused={false}
+								remainingMs={activeScene.durationMs}
+								sceneProgress={sceneProgress}
+								setViewerMode={setViewerMode}
+								showArtifacts={false}
+								viewerMode={false}
+								webcamRef={webcamRef}
+								onCameraReady={onCameraReady}
+								onCameraError={onCameraError}
+							/>
+							<ArtifactCanvasEditor
+								artifacts={activeScene.artifacts}
+								selectedArtifactId={selectedArtifactId}
+								onDropPreset={addArtifactFromPreset}
+								onSelectArtifact={setSelectedArtifactId}
+								onUpdateArtifact={updateArtifact}
+							/>
+						</div>
+					</div>
+				</section>
+
+				{/* ── Dragger: canvas ↔ timeline ─────────── */}
+				<PanelDragger
+					direction="horizontal"
+					onResize={(delta) =>
+						setTimelineHeight((h) =>
+							Math.max(MIN_TIMELINE, Math.min(MAX_TIMELINE, h - delta))
+						)
+					}
+				/>
+
+				<CreatorTimeline
+					activeSceneId={activeScene.id}
+					document={document}
+					jumpToTimelineEvent={jumpToTimelineEvent}
+					height={timelineHeight}
+				/>
+			</div>
+
+			{/* ── Dragger: center ↔ right ────────────────── */}
+			<PanelDragger
+				direction="vertical"
+				onResize={(delta) =>
+					setRightWidth((w) => Math.max(MIN_RIGHT, Math.min(MAX_RIGHT, w - delta)))
+				}
+			/>
+
+			{/* ── Right: Inspector ──────────────────────── */}
+			<section
+				className="creator-page__editor"
+				style={{ width: rightWidth, minWidth: rightWidth }}
+			>
 				<SceneEditor
 					activeScene={activeScene}
 					document={document}
@@ -234,13 +288,6 @@ export function CreatorPage({
 					updateDocument={updateDocument}
 				/>
 			</section>
-
-			{/* Bottom: Timeline */}
-			<CreatorTimeline
-				activeSceneId={activeScene.id}
-				document={document}
-				jumpToTimelineEvent={jumpToTimelineEvent}
-			/>
 		</main>
 	)
 }

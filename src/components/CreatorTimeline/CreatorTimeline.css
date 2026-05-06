@@ -1,11 +1,10 @@
 .creator-timeline {
-  grid-area: timeline;
   display: flex;
   flex-direction: column;
-  min-height: 0;
   overflow: hidden;
   border-top: 1px solid var(--border);
   background: var(--bg-panel);
+  flex-shrink: 0;
 }
 
 .creator-timeline__header {
