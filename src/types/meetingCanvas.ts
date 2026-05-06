@@ -31,6 +31,26 @@ export type MeetingScene = {
 	aiMoments: string[]
 }
 
+export type SceneTriggerType = "manual" | "time" | "gesture" | "ai"
+
+export type SceneTimelineEvent = {
+	id: string
+	sceneId: string
+	startMs: number
+	durationMs: number
+	enabled: boolean
+	trigger: SceneTriggerType
+}
+
+export type SceneDocument = {
+	id: string
+	version: 1
+	title: string
+	updatedAt: string
+	scenes: MeetingScene[]
+	timeline: SceneTimelineEvent[]
+}
+
 export type GestureEventName =
 	| "swipeLeft"
 	| "swipeRight"

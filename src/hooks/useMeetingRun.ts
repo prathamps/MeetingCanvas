@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { defaultMeetingScript } from "../data/defaultMeetingScript"
+import { defaultSceneDocument } from "../data/defaultSceneDocument"
 import { routeAiMoment } from "../utils/aiMomentRouter"
+import {
+	getRuntimeScenes,
+	migrateScenesToDocument,
+	updateTimelineEvent,
+} from "../utils/sceneDocument"
 import {
 	readBooleanStorage,
 	readStorage,
@@ -11,22 +16,44 @@ import {
 	GestureEvent,
 	MediaNavigationSignal,
 	MeetingScene,
+	SceneDocument,
 	WorkspaceMode,
 } from "../types/meetingCanvas"
 
-const SCRIPT_STORAGE_KEY = "meetingcanvas.script.v1"
+const DOCUMENT_STORAGE_KEY = "meetingcanvas.document.v1"
+const LEGACY_SCRIPT_STORAGE_KEY = "meetingcanvas.script.v1"
 const VIEWER_STORAGE_KEY = "meetingcanvas.viewerMode.v1"
 const AUTO_ADVANCE_STORAGE_KEY = "meetingcanvas.autoAdvance.v1"
 
-const loadScript = () =>
-	readStorage<MeetingScene[]>(
-		SCRIPT_STORAGE_KEY,
-		defaultMeetingScript,
+const isSceneDocument = (value: SceneDocument) =>
+	Array.isArray(value.scenes) &&
+	Array.isArray(value.timeline) &&
+	value.scenes.length > 0 &&
+	value.timeline.length > 0
+
+const loadDocument = () => {
+	const document = readStorage<SceneDocument>(
+		DOCUMENT_STORAGE_KEY,
+		defaultSceneDocument,
+		isSceneDocument
+	)
+	if (document !== defaultSceneDocument) {
+		return document
+	}
+
+	const legacyScenes = readStorage<MeetingScene[]>(
+		LEGACY_SCRIPT_STORAGE_KEY,
+		[],
 		(value) => Array.isArray(value) && value.length > 0
 	)
 
+	return legacyScenes.length
+		? migrateScenesToDocument(legacyScenes)
+		: defaultSceneDocument
+}
+
 export function useMeetingRun() {
-	const [scenes, setScenes] = useState<MeetingScene[]>(loadScript)
+	const [sceneDocument, setSceneDocument] = useState<SceneDocument>(loadDocument)
 	const [activeIndex, setActiveIndex] = useState(0)
 	const [paused, setPaused] = useState(false)
 	const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("live")
@@ -45,6 +72,7 @@ export function useMeetingRun() {
 	const [lastAiMoment, setLastAiMoment] = useState("No simulated AI moment yet")
 	const lastTickRef = useRef(Date.now())
 
+	const scenes = useMemo(() => getRuntimeScenes(sceneDocument), [sceneDocument])
 	const enabledScenes = useMemo(
 		() => scenes.filter((scene) => scene.enabled),
 		[scenes]
@@ -72,7 +100,10 @@ export function useMeetingRun() {
 		? Math.max(activeScene.durationMs - elapsedMs, 0)
 		: 0
 
-	useEffect(() => writeStorage(SCRIPT_STORAGE_KEY, scenes), [scenes])
+	useEffect(
+		() => writeStorage(DOCUMENT_STORAGE_KEY, sceneDocument),
+		[sceneDocument]
+	)
 	useEffect(() => writeBooleanStorage(VIEWER_STORAGE_KEY, viewerMode), [viewerMode])
 	useEffect(
 		() => writeBooleanStorage(AUTO_ADVANCE_STORAGE_KEY, autoAdvance),
@@ -180,26 +211,50 @@ export function useMeetingRun() {
 		[activeScene, goNext, goPrevious]
 	)
 
+	const updateDocument = (updater: (document: SceneDocument) => SceneDocument) => {
+		setSceneDocument((current) => updater(current))
+	}
+
 	const toggleScene = (sceneId: string) => {
-		setScenes((current) =>
-			current.map((scene) =>
-				scene.id === sceneId ? { ...scene, enabled: !scene.enabled } : scene
-			)
-		)
+		updateDocument((current) => {
+			const event = current.timeline.find((item) => item.sceneId === sceneId)
+			if (!event) {
+				return current
+			}
+
+			return updateTimelineEvent(current, event.id, {
+				enabled: !event.enabled,
+			})
+		})
 	}
 
 	const updateDuration = (sceneId: string, durationMs: number) => {
-		setScenes((current) =>
-			current.map((scene) =>
-				scene.id === sceneId
-					? { ...scene, durationMs: Math.max(5000, durationMs) }
-					: scene
-			)
-		)
+		updateDocument((current) => {
+			const event = current.timeline.find((item) => item.sceneId === sceneId)
+			if (!event) {
+				return current
+			}
+
+			return updateTimelineEvent(current, event.id, { durationMs })
+		})
+	}
+
+	const selectScene = (sceneId: string) => {
+		const nextIndex = enabledScenes.findIndex((scene) => scene.id === sceneId)
+		if (nextIndex >= 0) {
+			setActiveIndex(nextIndex)
+		}
+	}
+
+	const jumpToTimelineEvent = (eventId: string) => {
+		const event = sceneDocument.timeline.find((item) => item.id === eventId)
+		if (event) {
+			selectScene(event.sceneId)
+		}
 	}
 
 	const resetScript = () => {
-		setScenes(defaultMeetingScript)
+		setSceneDocument(defaultSceneDocument)
 		setActiveIndex(0)
 		setPaused(false)
 		setAutoAdvance(false)
@@ -221,6 +276,7 @@ export function useMeetingRun() {
 		enabledScenes,
 		gestureEnabled,
 		handleGesture,
+		jumpToTimelineEvent,
 		lastAiMoment,
 		mediaNavigation,
 		nextScene,
@@ -229,13 +285,16 @@ export function useMeetingRun() {
 		remainingMs,
 		resetScript,
 		runProgress,
+		sceneDocument,
 		sceneProgress,
 		scenes,
+		selectScene,
 		setActiveIndex,
 		setAutoAdvance,
 		setGestureEnabled,
 		setOverlayHidden,
 		setPaused,
+		setSceneDocument,
 		setSimulatedPrompt,
 		setViewerMode,
 		setWorkspaceMode,
@@ -243,6 +302,7 @@ export function useMeetingRun() {
 		simulatedPrompt,
 		toggleScene,
 		totalRunTime,
+		updateDocument,
 		updateDuration,
 		viewerMode,
 		workspaceMode,

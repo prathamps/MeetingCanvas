@@ -59,13 +59,15 @@ export default function App() {
 					gestureEnabled={run.gestureEnabled}
 					gestureState={gestureState}
 					lastAiMoment={run.lastAiMoment}
+					jumpToTimelineEvent={run.jumpToTimelineEvent}
 					nextScene={run.nextScene}
 					overlayHidden={run.overlayHidden}
 					paused={run.paused}
 					remainingMs={run.remainingMs}
 					resetScript={run.resetScript}
 					runProgress={run.runProgress}
-					scenes={run.scenes}
+					sceneDocument={run.sceneDocument}
+					selectScene={run.selectScene}
 					setActiveIndex={run.setActiveIndex}
 					setAutoAdvance={run.setAutoAdvance}
 					setGestureEnabled={run.setGestureEnabled}
@@ -75,9 +77,8 @@ export default function App() {
 					setWorkspaceMode={run.setWorkspaceMode}
 					simulateAiMoment={run.simulateAiMoment}
 					simulatedPrompt={run.simulatedPrompt}
-					toggleScene={run.toggleScene}
 					totalRunTime={run.totalRunTime}
-					updateDuration={run.updateDuration}
+					updateDocument={run.updateDocument}
 					workspaceMode={run.workspaceMode}
 					goNext={run.goNext}
 					goPrevious={run.goPrevious}

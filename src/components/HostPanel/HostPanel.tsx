@@ -1,4 +1,9 @@
-import { GestureState, MeetingScene, WorkspaceMode } from "../../types/meetingCanvas"
+import {
+	GestureState,
+	MeetingScene,
+	SceneDocument,
+	WorkspaceMode,
+} from "../../types/meetingCanvas"
 import { formatClock } from "../../utils/time"
 import { LivePanel } from "./LivePanel"
 import { PreparePanel } from "./PreparePanel"
@@ -11,13 +16,15 @@ type HostPanelProps = {
 	gestureEnabled: boolean
 	gestureState: GestureState
 	lastAiMoment: string
+	jumpToTimelineEvent: (eventId: string) => void
 	nextScene?: MeetingScene
 	overlayHidden: boolean
 	paused: boolean
 	remainingMs: number
 	resetScript: () => void
 	runProgress: number
-	scenes: MeetingScene[]
+	sceneDocument: SceneDocument
+	selectScene: (sceneId: string) => void
 	setActiveIndex: (index: number) => void
 	setAutoAdvance: (updater: (current: boolean) => boolean) => void
 	setGestureEnabled: (updater: (current: boolean) => boolean) => void
@@ -27,9 +34,8 @@ type HostPanelProps = {
 	setWorkspaceMode: (mode: WorkspaceMode) => void
 	simulateAiMoment: (prompt: string) => void
 	simulatedPrompt: string
-	toggleScene: (sceneId: string) => void
 	totalRunTime: number
-	updateDuration: (sceneId: string, durationMs: number) => void
+	updateDocument: (updater: (document: SceneDocument) => SceneDocument) => void
 	workspaceMode: WorkspaceMode
 	goNext: () => void
 	goPrevious: () => void
@@ -42,13 +48,15 @@ export function HostPanel({
 	gestureEnabled,
 	gestureState,
 	lastAiMoment,
+	jumpToTimelineEvent,
 	nextScene,
 	overlayHidden,
 	paused,
 	remainingMs,
 	resetScript,
 	runProgress,
-	scenes,
+	sceneDocument,
+	selectScene,
 	setActiveIndex,
 	setAutoAdvance,
 	setGestureEnabled,
@@ -58,9 +66,8 @@ export function HostPanel({
 	setWorkspaceMode,
 	simulateAiMoment,
 	simulatedPrompt,
-	toggleScene,
 	totalRunTime,
-	updateDuration,
+	updateDocument,
 	workspaceMode,
 	goNext,
 	goPrevious,
@@ -130,13 +137,12 @@ export function HostPanel({
 
 			{workspaceMode === "prepare" ? (
 				<PreparePanel
-					scenes={scenes}
-					enabledScenes={enabledScenes}
 					activeScene={activeScene}
-					setActiveIndex={setActiveIndex}
-					toggleScene={toggleScene}
-					updateDuration={updateDuration}
+					document={sceneDocument}
+					jumpToTimelineEvent={jumpToTimelineEvent}
 					resetScript={resetScript}
+					selectScene={selectScene}
+					updateDocument={updateDocument}
 				/>
 			) : null}
 
