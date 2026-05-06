@@ -49,9 +49,9 @@ export function PanelDragger({ direction, onResize }: PanelDraggerProps) {
 			onPointerCancel={handlePointerUp}
 		>
 			<div className="panel-dragger__grip">
-				<span />
-				<span />
-				<span />
+				<span /><span />
+				<span /><span />
+				<span /><span />
 			</div>
 		</div>
 	)

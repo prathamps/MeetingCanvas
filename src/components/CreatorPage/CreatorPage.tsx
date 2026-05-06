@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { ArtifactCanvasEditor } from "../ArtifactCanvasEditor/ArtifactCanvasEditor"
 import { CreatorTimeline } from "../CreatorTimeline/CreatorTimeline"
+import { ElementPalette } from "../ElementPalette/ElementPalette"
 import { PanelDragger } from "../PanelDragger/PanelDragger"
 import { SceneEditor } from "../SceneEditor/SceneEditor"
 import { MeetingStage } from "../MeetingStage/MeetingStage"
@@ -136,42 +137,18 @@ export function CreatorPage({
 					</div>
 				</div>
 
-				<div className="artifact-dock">
-					<div className="artifact-dock__header">
-						<span>Elements</span>
-						<strong>Drag to canvas</strong>
-					</div>
-					<div className="artifact-dock__items">
-						{artifactPresets.map((preset) => (
-							<button
-								key={preset.id}
-								draggable
-								onClick={() => addArtifactFromPreset(preset.id)}
-								onDragStart={(e) => {
-									e.dataTransfer.setData(
-										"application/meetingcanvas-artifact",
-										preset.id
-									)
-									e.dataTransfer.effectAllowed = "copy"
-								}}
-							>
-								<span>{preset.kind}</span>
-								<strong>{preset.name}</strong>
-								<em>{preset.description}</em>
-							</button>
-						))}
-					</div>
-				</div>
+				<ElementPalette onAdd={addArtifactFromPreset} />
 
 				<div className="project-scene-list">
 					{document.scenes.map((scene) => (
 						<button
 							key={scene.id}
-							className={scene.id === activeScene.id ? "active" : ""}
+							className={`${scene.id === activeScene.id ? "active" : ""} scene-kind--${scene.kind}`}
 							onClick={() => selectScene(scene.id)}
 						>
 							<span className={`scene-kind-badge ${scene.kind}`}>{scene.kind}</span>
 							<strong>{scene.title}</strong>
+							<em className="scene-duration">{formatClock(scene.durationMs)}</em>
 						</button>
 					))}
 				</div>

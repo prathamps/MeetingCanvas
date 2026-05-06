@@ -23,6 +23,8 @@ export type SceneArtifactKind =
 	| "badge"
 	| "image"
 	| "shape"
+	| "title"
+	| "caption"
 
 export type SceneArtifactAnimation = "none" | "fade" | "rise" | "pulse"
 

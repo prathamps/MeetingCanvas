@@ -1436,6 +1436,55 @@ textarea:focus {
   flex: 1;
 }
 
+.scene-duration {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-style: normal;
+  flex-shrink: 0;
+  letter-spacing: -0.2px;
+}
+
+.project-scene-list button.active .scene-duration {
+  color: var(--text-accent);
+  opacity: 0.7;
+}
+
+/* Kind-colored accent strip on scene list items */
+.project-scene-list button {
+  position: relative;
+  padding-left: 10px;
+}
+
+.project-scene-list button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 99px;
+  background: transparent;
+  transition: background 120ms;
+}
+
+.project-scene-list button.scene-kind--presence::before  { background: rgba(91, 140, 232, 0.35); }
+.project-scene-list button.scene-kind--concept::before   { background: rgba(155, 114, 239, 0.35); }
+.project-scene-list button.scene-kind--timeline::before  { background: rgba(61, 179, 138, 0.35); }
+.project-scene-list button.scene-kind--media::before     { background: rgba(232, 168, 56, 0.35); }
+.project-scene-list button.scene-kind--network::before   { background: rgba(100, 200, 232, 0.35); }
+.project-scene-list button.scene-kind--profile::before   { background: rgba(232, 120, 120, 0.35); }
+.project-scene-list button.scene-kind--closing::before   { background: rgba(180, 180, 200, 0.35); }
+
+.project-scene-list button.active.scene-kind--presence::before  { background: #5b8ce8; }
+.project-scene-list button.active.scene-kind--concept::before   { background: #9b72ef; }
+.project-scene-list button.active.scene-kind--timeline::before  { background: #3db38a; }
+.project-scene-list button.active.scene-kind--media::before     { background: #e8a838; }
+.project-scene-list button.active.scene-kind--network::before   { background: #64c8e8; }
+.project-scene-list button.active.scene-kind--profile::before   { background: #e87878; }
+.project-scene-list button.active.scene-kind--closing::before   { background: #b4b4c8; }
+
 /* Canvas toolbar */
 
 .canvas-toolbar {
