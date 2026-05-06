@@ -6,6 +6,8 @@ const routingRules: Array<{ pattern: RegExp; targetKind: SceneKind }> = [
 	{ pattern: /(person|people|stakeholder|dependency|network)/, targetKind: "network" },
 	{ pattern: /(image|video|example|media|reference|show)/, targetKind: "media" },
 	{ pattern: /(join|welcome|presence|start|room)/, targetKind: "presence" },
+	{ pattern: /(idea|concept|theme|thesis|metaphor|butterfly|frame)/, targetKind: "concept" },
+	{ pattern: /(profile|speaker|spotlight|team|community|recognition|introduce)/, targetKind: "profile" },
 ]
 
 export function routeAiMoment(prompt: string, scenes: MeetingScene[]) {
@@ -14,7 +16,7 @@ export function routeAiMoment(prompt: string, scenes: MeetingScene[]) {
 
 	if (!rule) {
 		return {
-			message: "No scene matched. Try decision, timeline, people, or show example.",
+			message: "No scene matched. Try: decision, timeline, people, show example, idea, or spotlight.",
 		}
 	}
 

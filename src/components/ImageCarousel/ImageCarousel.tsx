@@ -63,7 +63,7 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({
 		<div className="image-carousel">
 			<div className="image-carousel__selected">
 				<motion.div
-					animate={{ height: ["360px", "550px"], width: ["550px", "380px"] }}
+					animate={{ height: ["55%", "85%"], width: ["85%", "60%"] }}
 					transition={{ duration: 2, delay: 5 }}
 					className="image-carousel__hero"
 					style={{ backgroundImage: `url(${selectedImage?.url})` }}

@@ -3,10 +3,16 @@ import { AppPage } from "../../types/meetingCanvas"
 type AppShellProps = {
 	currentPage: AppPage
 	onSelectPage: (page: AppPage) => void
+	saveStatus: "saved" | "saving"
 	children: React.ReactNode
 }
 
-export function AppShell({ currentPage, onSelectPage, children }: AppShellProps) {
+export function AppShell({
+	currentPage,
+	onSelectPage,
+	saveStatus,
+	children,
+}: AppShellProps) {
 	return (
 		<div className="app-shell">
 			<header className="app-shell__bar">
@@ -39,8 +45,12 @@ export function AppShell({ currentPage, onSelectPage, children }: AppShellProps)
 				<div className="app-shell__sep" />
 
 				<div className="app-shell__status">
-					<div className="app-shell__status-dot" />
-					<span>Auto-saved</span>
+					<div
+						className={`app-shell__status-dot ${saveStatus === "saving" ? "saving" : ""}`}
+					/>
+					<span>
+						{saveStatus === "saving" ? "Saving…" : "Auto-saved"}
+					</span>
 				</div>
 			</header>
 			<main>{children}</main>

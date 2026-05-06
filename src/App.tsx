@@ -28,7 +28,6 @@ export default function App() {
 		onGesture: run.handleGesture,
 	})
 
-	// Stable ref so keyboard handler doesn't re-subscribe on every render
 	const runRef = useRef(run)
 	runRef.current = run
 
@@ -38,6 +37,23 @@ export default function App() {
 			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return
 
 			const r = runRef.current
+
+			// Undo: Ctrl+Z / Cmd+Z
+			if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === "z") {
+				e.preventDefault()
+				r.undo()
+				return
+			}
+			// Redo: Ctrl+Shift+Z / Cmd+Shift+Z or Ctrl+Y
+			if (
+				((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "z") ||
+				((e.ctrlKey || e.metaKey) && e.key === "y")
+			) {
+				e.preventDefault()
+				r.redo()
+				return
+			}
+
 			switch (e.key) {
 				case " ":
 					e.preventDefault()
@@ -91,16 +107,22 @@ export default function App() {
 	}
 
 	return (
-		<AppShell currentPage={currentPage} onSelectPage={setCurrentPage}>
+		<AppShell
+			currentPage={currentPage}
+			onSelectPage={setCurrentPage}
+			saveStatus={run.saveStatus}
+		>
 			{currentPage === "creator" ? (
 				<CreatorPage
 					activeScene={run.activeScene}
+					addNewScene={run.addNewScene}
 					cameraError={cameraError}
 					document={run.sceneDocument}
 					jumpToTimelineEvent={run.jumpToTimelineEvent}
 					mediaNavigation={run.mediaNavigation}
 					onCameraReady={handleCameraReady}
 					onCameraError={setCameraError}
+					removeScene={run.removeExistingScene}
 					resetScript={run.resetScript}
 					sceneProgress={run.sceneProgress}
 					selectScene={run.selectScene}
@@ -110,7 +132,6 @@ export default function App() {
 				/>
 			) : (
 				<div className="meeting-canvas">
-					{/* Stage fills remaining space */}
 					<div className="meeting-canvas__stage">
 						<MeetingStage
 							activeScene={run.activeScene}
@@ -129,7 +150,6 @@ export default function App() {
 						/>
 					</div>
 
-					{/* Resizable host panel */}
 					{!run.viewerMode && (
 						<>
 							<PanelDragger
@@ -145,16 +165,24 @@ export default function App() {
 								style={{ width: hostPanelWidth }}
 							>
 								<HostPanel
+									activeIndex={run.activeIndex}
 									activeScene={run.activeScene}
+									addMedia={run.addMedia}
 									autoAdvance={run.autoAdvance}
+									cameraError={cameraError}
+									completedRunTime={run.completedRunTime}
+									elapsedMs={run.elapsedMs}
 									enabledScenes={run.enabledScenes}
 									gestureEnabled={run.gestureEnabled}
 									gestureState={gestureState}
+									goNext={run.goNext}
+									goPrevious={run.goPrevious}
 									lastAiMoment={run.lastAiMoment}
 									nextScene={run.nextScene}
 									overlayHidden={run.overlayHidden}
 									paused={run.paused}
 									remainingMs={run.remainingMs}
+									removeMedia={run.removeMedia}
 									runProgress={run.runProgress}
 									setActiveIndex={run.setActiveIndex}
 									setAutoAdvance={run.setAutoAdvance}
@@ -167,8 +195,6 @@ export default function App() {
 									simulatedPrompt={run.simulatedPrompt}
 									totalRunTime={run.totalRunTime}
 									workspaceMode={run.workspaceMode}
-									goNext={run.goNext}
-									goPrevious={run.goPrevious}
 								/>
 							</div>
 						</>

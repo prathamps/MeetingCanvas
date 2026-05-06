@@ -10,6 +10,7 @@ import {
 	MediaNavigationSignal,
 	MeetingScene,
 	SceneDocument,
+	SceneKind,
 } from "../../types/meetingCanvas"
 import { formatClock } from "../../utils/time"
 import {
@@ -20,12 +21,14 @@ import {
 
 type CreatorPageProps = {
 	activeScene: MeetingScene
+	addNewScene: (kind: SceneKind) => void
 	cameraError: string
 	document: SceneDocument
 	jumpToTimelineEvent: (eventId: string) => void
 	mediaNavigation?: MediaNavigationSignal
 	onCameraError: (error: string) => void
 	onCameraReady: () => void
+	removeScene: (sceneId: string) => void
 	resetScript: () => void
 	sceneProgress: number
 	selectScene: (sceneId: string) => void
@@ -41,14 +44,26 @@ const MAX_RIGHT = 520
 const MIN_TIMELINE = 96
 const MAX_TIMELINE = 320
 
+const SCENE_KINDS: SceneKind[] = [
+	"presence",
+	"concept",
+	"timeline",
+	"media",
+	"network",
+	"profile",
+	"closing",
+]
+
 export function CreatorPage({
 	activeScene,
+	addNewScene,
 	cameraError,
 	document,
 	jumpToTimelineEvent,
 	mediaNavigation,
 	onCameraError,
 	onCameraReady,
+	removeScene,
 	resetScript,
 	sceneProgress,
 	selectScene,
@@ -60,8 +75,9 @@ export function CreatorPage({
 	const eventCount = document.timeline.length
 	const totalTime = getDocumentTotalTime(document)
 	const [selectedArtifactId, setSelectedArtifactId] = useState("")
+	const [showGrid, setShowGrid] = useState(false)
+	const [showAddMenu, setShowAddMenu] = useState(false)
 
-	// Panel size state
 	const [leftWidth, setLeftWidth] = useState(240)
 	const [rightWidth, setRightWidth] = useState(320)
 	const [timelineHeight, setTimelineHeight] = useState(140)
@@ -95,8 +111,17 @@ export function CreatorPage({
 		const positionedArtifact = position
 			? {
 					...artifact,
-					x: Math.max(0, Math.min(position.x - artifact.width / 2, 100 - artifact.width)),
-					y: Math.max(0, Math.min(position.y - artifact.height / 2, 100 - artifact.height)),
+					x: Math.max(
+						0,
+						Math.min(position.x - artifact.width / 2, 100 - artifact.width)
+					),
+					y: Math.max(
+						0,
+						Math.min(
+							position.y - artifact.height / 2,
+							100 - artifact.height
+						)
+					),
 				}
 			: artifact
 
@@ -108,7 +133,7 @@ export function CreatorPage({
 
 	return (
 		<main className="creator-page">
-			{/* ── Left: Project panel ────────────────────── */}
+			{/* Left: Project panel */}
 			<aside
 				className="creator-page__project panel-chrome"
 				style={{ width: leftWidth, minWidth: leftWidth }}
@@ -133,42 +158,106 @@ export function CreatorPage({
 					</div>
 					<div>
 						<span>Duration</span>
-						<strong style={{ fontFamily: "var(--mono)" }}>{formatClock(totalTime)}</strong>
+						<strong style={{ fontFamily: "var(--mono)" }}>
+							{formatClock(totalTime)}
+						</strong>
 					</div>
 				</div>
 
 				<ElementPalette onAdd={addArtifactFromPreset} />
 
 				<div className="project-scene-list">
-					{document.scenes.map((scene) => (
+					{document.scenes.map((scene) => {
+						const event = document.timeline.find(
+							(e) => e.sceneId === scene.id
+						)
+						const isDisabled = event ? !event.enabled : false
+						return (
+							<button
+								key={scene.id}
+								className={`${scene.id === activeScene.id ? "active" : ""} scene-kind--${scene.kind} ${isDisabled ? "disabled" : ""}`}
+								onClick={() =>
+									isDisabled ? undefined : selectScene(scene.id)
+								}
+								title={
+									isDisabled
+										? "Scene is disabled — enable it in the inspector to select"
+										: undefined
+								}
+								style={
+									isDisabled
+										? { opacity: 0.4, cursor: "not-allowed" }
+										: undefined
+								}
+							>
+								<span
+									className={`scene-kind-badge ${scene.kind}`}
+								>
+									{scene.kind}
+								</span>
+								<strong>{scene.title}</strong>
+								<em className="scene-duration">
+									{formatClock(scene.durationMs)}
+								</em>
+							</button>
+						)
+					})}
+
+					{/* Add scene menu */}
+					<div style={{ position: "relative", marginTop: 4 }}>
 						<button
-							key={scene.id}
-							className={`${scene.id === activeScene.id ? "active" : ""} scene-kind--${scene.kind}`}
-							onClick={() => selectScene(scene.id)}
+							className="scene-add-btn"
+							style={{
+								width: "100%",
+								color: "var(--text-accent)",
+								borderColor: "rgba(77,144,240,0.3)",
+								background: "rgba(77,144,240,0.06)",
+							}}
+							onClick={() => setShowAddMenu((s) => !s)}
 						>
-							<span className={`scene-kind-badge ${scene.kind}`}>{scene.kind}</span>
-							<strong>{scene.title}</strong>
-							<em className="scene-duration">{formatClock(scene.durationMs)}</em>
+							+ Add scene
 						</button>
-					))}
+						{showAddMenu && (
+							<div className="scene-add-menu">
+								{SCENE_KINDS.map((kind) => (
+									<button
+										key={kind}
+										onClick={() => {
+											addNewScene(kind)
+											setShowAddMenu(false)
+										}}
+									>
+										<span
+											className={`scene-kind-badge ${kind}`}
+										>
+											{kind}
+										</span>
+									</button>
+								))}
+							</div>
+						)}
+					</div>
 				</div>
 			</aside>
 
-			{/* ── Dragger: left ↔ center ─────────────────── */}
 			<PanelDragger
 				direction="vertical"
 				onResize={(delta) =>
-					setLeftWidth((w) => Math.max(MIN_LEFT, Math.min(MAX_LEFT, w + delta)))
+					setLeftWidth((w) =>
+						Math.max(MIN_LEFT, Math.min(MAX_LEFT, w + delta))
+					)
 				}
 			/>
 
-			{/* ── Center column: canvas + timeline ──────── */}
+			{/* Center column: canvas + timeline */}
 			<div className="creator-page__center">
 				<section className="creator-page__composition panel-chrome">
 					<div className="canvas-toolbar">
 						<span className="canvas-toolbar__scene">
 							{activeScene.title}
-							<span className="canvas-toolbar__scene-sub">/ {activeScene.layout}</span>
+							<span className="canvas-toolbar__scene-sub">
+								/ {activeScene.layout}
+							</span>
 						</span>
 						<div className="canvas-toolbar__sep" />
 						<span className="canvas-toolbar__zoom-label">100%</span>
@@ -177,24 +266,39 @@ export function CreatorPage({
 							className="canvas-toolbar__btn"
 							title="Fit to frame"
 							aria-label="Fit canvas to frame"
+							onClick={() => {
+								const frame =
+									window.document.querySelector(
+										".creator-page__stage-frame"
+									)
+								frame?.scrollIntoView({
+									behavior: "smooth",
+									block: "center",
+								})
+							}}
 						>
 							⊡
 						</button>
 						<button
-							className="canvas-toolbar__btn"
+							className={`canvas-toolbar__btn ${showGrid ? "active" : ""}`}
 							title="Toggle grid"
 							aria-label="Toggle grid overlay"
+							onClick={() => setShowGrid((g) => !g)}
 						>
 							⊞
 						</button>
 					</div>
 
 					<div className="creator-page__stage-frame">
-						<div className="creator-page__canvas-shell">
+						<div
+							className={`creator-page__canvas-shell ${showGrid ? "show-grid" : ""}`}
+						>
 							<div className="creator-page__canvas-hint">
 								<span>Drop elements here</span>
 								<strong>
-									{selectedArtifactId ? "Layer selected" : "No selection"}
+									{selectedArtifactId
+										? "Layer selected"
+										: "No selection"}
 								</strong>
 							</div>
 							<MeetingStage
@@ -224,12 +328,14 @@ export function CreatorPage({
 					</div>
 				</section>
 
-				{/* ── Dragger: canvas ↔ timeline ─────────── */}
 				<PanelDragger
 					direction="horizontal"
 					onResize={(delta) =>
 						setTimelineHeight((h) =>
-							Math.max(MIN_TIMELINE, Math.min(MAX_TIMELINE, h - delta))
+							Math.max(
+								MIN_TIMELINE,
+								Math.min(MAX_TIMELINE, h - delta)
+							)
 						)
 					}
 				/>
@@ -244,15 +350,16 @@ export function CreatorPage({
 				/>
 			</div>
 
-			{/* ── Dragger: center ↔ right ────────────────── */}
 			<PanelDragger
 				direction="vertical"
 				onResize={(delta) =>
-					setRightWidth((w) => Math.max(MIN_RIGHT, Math.min(MAX_RIGHT, w - delta)))
+					setRightWidth((w) =>
+						Math.max(MIN_RIGHT, Math.min(MAX_RIGHT, w - delta))
+					)
 				}
 			/>
 
-			{/* ── Right: Inspector ──────────────────────── */}
+			{/* Right: Inspector */}
 			<section
 				className="creator-page__editor"
 				style={{ width: rightWidth, minWidth: rightWidth }}
@@ -260,6 +367,7 @@ export function CreatorPage({
 				<SceneEditor
 					activeScene={activeScene}
 					document={document}
+					removeScene={removeScene}
 					resetScript={resetScript}
 					selectScene={selectScene}
 					selectedArtifactId={selectedArtifactId}

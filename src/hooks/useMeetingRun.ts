@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { defaultSceneDocument } from "../data/defaultSceneDocument"
 import { routeAiMoment } from "../utils/aiMomentRouter"
 import {
+	addScene as addSceneToDoc,
 	getRuntimeScenes,
 	migrateScenesToDocument,
+	removeScene as removeSceneFromDoc,
+	updateScene,
 	updateTimelineEvent,
 } from "../utils/sceneDocument"
 import {
@@ -17,8 +20,10 @@ import {
 	MediaNavigationSignal,
 	MeetingScene,
 	SceneDocument,
+	SceneKind,
 	WorkspaceMode,
 } from "../types/meetingCanvas"
+import { useDocumentHistory } from "./useDocumentHistory"
 
 const DOCUMENT_STORAGE_KEY = "meetingcanvas.document.v1"
 const LEGACY_SCRIPT_STORAGE_KEY = "meetingcanvas.script.v1"
@@ -53,7 +58,14 @@ const loadDocument = () => {
 }
 
 export function useMeetingRun() {
-	const [sceneDocument, setSceneDocument] = useState<SceneDocument>(loadDocument)
+	const {
+		document: sceneDocument,
+		setDocument: setSceneDocument,
+		undo,
+		redo,
+		resetHistory,
+	} = useDocumentHistory(loadDocument())
+
 	const [activeIndex, setActiveIndex] = useState(0)
 	const [paused, setPaused] = useState(false)
 	const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("live")
@@ -70,7 +82,9 @@ export function useMeetingRun() {
 	)
 	const [simulatedPrompt, setSimulatedPrompt] = useState("")
 	const [lastAiMoment, setLastAiMoment] = useState("No simulated AI moment yet")
+	const [saveStatus, setSaveStatus] = useState<"saved" | "saving">("saved")
 	const lastTickRef = useRef(Date.now())
+	const saveTimerRef = useRef<number>()
 
 	const scenes = useMemo(() => getRuntimeScenes(sceneDocument), [sceneDocument])
 	const enabledScenes = useMemo(
@@ -100,10 +114,12 @@ export function useMeetingRun() {
 		? Math.max(activeScene.durationMs - elapsedMs, 0)
 		: 0
 
-	useEffect(
-		() => writeStorage(DOCUMENT_STORAGE_KEY, sceneDocument),
-		[sceneDocument]
-	)
+	useEffect(() => {
+		setSaveStatus("saving")
+		writeStorage(DOCUMENT_STORAGE_KEY, sceneDocument)
+		clearTimeout(saveTimerRef.current)
+		saveTimerRef.current = window.setTimeout(() => setSaveStatus("saved"), 400)
+	}, [sceneDocument])
 	useEffect(() => writeBooleanStorage(VIEWER_STORAGE_KEY, viewerMode), [viewerMode])
 	useEffect(
 		() => writeBooleanStorage(AUTO_ADVANCE_STORAGE_KEY, autoAdvance),
@@ -168,14 +184,16 @@ export function useMeetingRun() {
 		)
 	}, [enabledScenes.length])
 
+	// Auto-advance driven by elapsed time — no separate setTimeout race
 	useEffect(() => {
 		if (!activeScene || paused || !autoAdvance) {
 			return
 		}
 
-		const timer = window.setTimeout(goNext, activeScene.durationMs)
-		return () => window.clearTimeout(timer)
-	}, [activeScene, autoAdvance, goNext, paused])
+		if (elapsedMs >= activeScene.durationMs) {
+			goNext()
+		}
+	}, [activeScene, autoAdvance, elapsedMs, goNext, paused])
 
 	const handleGesture = useCallback(
 		(event: GestureEvent) => {
@@ -254,7 +272,7 @@ export function useMeetingRun() {
 	}
 
 	const resetScript = () => {
-		setSceneDocument(defaultSceneDocument)
+		resetHistory(defaultSceneDocument)
 		setActiveIndex(0)
 		setPaused(false)
 		setAutoAdvance(false)
@@ -269,12 +287,67 @@ export function useMeetingRun() {
 		}
 	}
 
+	const addNewScene = (kind: SceneKind) => {
+		const id = `scene-${kind}-${Date.now()}`
+		const scene: MeetingScene = {
+			id,
+			kind,
+			title: `New ${kind} scene`,
+			eyebrow: kind,
+			description: "",
+			durationMs: 12000,
+			enabled: true,
+			layout: "right-panel",
+			cues: [],
+			aiMoments: [],
+		}
+		updateDocument((current) => addSceneToDoc(current, scene))
+	}
+
+	const removeExistingScene = (sceneId: string) => {
+		updateDocument((current) => removeSceneFromDoc(current, sceneId))
+	}
+
+	const addMedia = (sceneId: string, url: string) => {
+		updateDocument((current) =>
+			updateScene(current, sceneId, (scene) => ({
+				...scene,
+				media: [
+					...(scene.media ?? []),
+					{
+						id: Date.now(),
+						title: `Media ${(scene.media?.length ?? 0) + 1}`,
+						url,
+						type: url.match(/\.(mp4|webm|mov)/)
+							? ("video" as const)
+							: ("image" as const),
+					},
+				],
+			}))
+		)
+	}
+
+	const removeMedia = (sceneId: string, mediaId: number) => {
+		updateDocument((current) =>
+			updateScene(current, sceneId, (scene) => ({
+				...scene,
+				media: (scene.media ?? []).filter((m) => m.id !== mediaId),
+			}))
+		)
+	}
+
 	return {
 		activeIndex,
 		activeScene,
+		addMedia,
+		addNewScene,
 		autoAdvance,
+		completedRunTime,
+		elapsedMs,
 		enabledScenes,
 		gestureEnabled,
+		goNext,
+		goPrevious,
 		handleGesture,
 		jumpToTimelineEvent,
 		lastAiMoment,
@@ -282,9 +355,13 @@ export function useMeetingRun() {
 		nextScene,
 		overlayHidden,
 		paused,
+		redo,
 		remainingMs,
+		removeExistingScene,
+		removeMedia,
 		resetScript,
 		runProgress,
+		saveStatus,
 		sceneDocument,
 		sceneProgress,
 		scenes,
@@ -302,11 +379,10 @@ export function useMeetingRun() {
 		simulatedPrompt,
 		toggleScene,
 		totalRunTime,
+		undo,
 		updateDocument,
 		updateDuration,
 		viewerMode,
 		workspaceMode,
-		goNext,
-		goPrevious,
 	}
 }

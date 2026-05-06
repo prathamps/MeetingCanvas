@@ -1,5 +1,6 @@
 import { motion } from "framer-motion"
 import Butterfly from "../Butterfly/Butterfly"
+import { ErrorBoundary } from "../ErrorBoundary/ErrorBoundary"
 import ImageCarousel from "../ImageCarousel/ImageCarousel"
 import NetworkDots from "../NetworkDots/NetworkDots"
 import NetworkGraph from "../NetworkGraph/NetworkGraph"
@@ -31,7 +32,9 @@ export function SceneRenderer({
 			exit={{ opacity: 0, y: -18 }}
 			transition={{ duration: 0.35 }}
 		>
-			<SceneVisual scene={scene} mediaNavigation={mediaNavigation} />
+			<ErrorBoundary>
+				<SceneVisual scene={scene} mediaNavigation={mediaNavigation} />
+			</ErrorBoundary>
 			<SceneInfo scene={scene} />
 			{showArtifacts ? <ArtifactOverlay artifacts={scene.artifacts} /> : null}
 		</motion.section>
@@ -85,8 +88,8 @@ function SceneInfo({ scene }: { scene: MeetingScene }) {
 			<h2>{scene.title}</h2>
 			<p>{scene.description}</p>
 			<div className="cue-list">
-				{scene.cues.map((cue) => (
-					<span key={cue}>{cue}</span>
+				{scene.cues.map((cue, index) => (
+					<span key={`${index}-${cue}`}>{cue}</span>
 				))}
 			</div>
 		</article>

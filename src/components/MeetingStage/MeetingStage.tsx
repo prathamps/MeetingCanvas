@@ -101,7 +101,7 @@ export function MeetingStage({
 				className="viewer-toggle"
 				onClick={() => setViewerMode((c) => !c)}
 			>
-				{viewerMode ? "Show controls" : "Viewer output"}
+				{viewerMode ? "Presenter view" : "Audience view"}
 			</button>
 		</main>
 	)

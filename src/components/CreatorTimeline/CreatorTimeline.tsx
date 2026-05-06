@@ -80,9 +80,10 @@ export function CreatorTimeline({
 	const sceneById = new Map(document.scenes.map((s) => [s.id, s]))
 
 	const activeEvent = events.find((e) => e.sceneId === activeSceneId) ?? events[0]
-	const cursorPct = activeEvent
-		? ((activeEvent.startMs + sceneProgress * activeEvent.durationMs) / totalTime) * 100
+	const cursorMs = activeEvent
+		? activeEvent.startMs + sceneProgress * activeEvent.durationMs
 		: 0
+	const cursorPct = totalTime ? (cursorMs / totalTime) * 100 : 0
 
 	const rulerMarkCount = 12
 	const rulerMarks = Array.from({ length: rulerMarkCount + 1 }, (_, i) => ({
@@ -134,8 +135,8 @@ export function CreatorTimeline({
 			blockWidthPx: 0,
 			hasMoved: false,
 		}
-		window.window.document.body.style.userSelect = "none"
-window.document.body.style.cursor = "ew-resize"
+		window.document.body.style.userSelect = "none"
+		window.document.body.style.cursor = "ew-resize"
 	}
 
 	// ── Track-level pointer handlers (receive captured events) ───────────────
@@ -222,7 +223,7 @@ window.document.body.style.cursor = "ew-resize"
 					<span className="creator-timeline__event-count">
 						{events.length} scene{events.length !== 1 ? "s" : ""}
 					</span>
-					<span className="creator-timeline__cursor">{formatClock(cursorPct / 100 * totalTime)}</span>
+					<span className="creator-timeline__cursor">{formatClock(cursorMs)}</span>
 				</div>
 			</div>
 

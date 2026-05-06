@@ -8,16 +8,24 @@ import { LivePanel } from "./LivePanel"
 import { ReviewPanel } from "./ReviewPanel"
 
 type HostPanelProps = {
+	activeIndex: number
 	activeScene: MeetingScene
+	addMedia: (sceneId: string, url: string) => void
 	autoAdvance: boolean
+	cameraError: string
+	completedRunTime: number
+	elapsedMs: number
 	enabledScenes: MeetingScene[]
 	gestureEnabled: boolean
 	gestureState: GestureState
+	goNext: () => void
+	goPrevious: () => void
 	lastAiMoment: string
 	nextScene?: MeetingScene
 	overlayHidden: boolean
 	paused: boolean
 	remainingMs: number
+	removeMedia: (sceneId: string, mediaId: number) => void
 	runProgress: number
 	setActiveIndex: (index: number) => void
 	setAutoAdvance: (updater: (current: boolean) => boolean) => void
@@ -30,21 +38,48 @@ type HostPanelProps = {
 	simulatedPrompt: string
 	totalRunTime: number
 	workspaceMode: WorkspaceMode
-	goNext: () => void
-	goPrevious: () => void
+}
+
+function ChecklistItem({ checked, label }: { checked: boolean; label: string }) {
+	return (
+		<div
+			className="checklist-item"
+			style={{
+				display: "flex",
+				alignItems: "center",
+				gap: 8,
+				padding: "4px 0",
+				fontSize: 12,
+				color: checked ? "var(--green)" : "var(--text-muted)",
+			}}
+		>
+			<span style={{ fontWeight: 700, fontSize: 11 }}>
+				{checked ? "✓" : "○"}
+			</span>
+			<span>{label}</span>
+		</div>
+	)
 }
 
 export function HostPanel({
+	activeIndex,
 	activeScene,
+	addMedia,
 	autoAdvance,
+	cameraError,
+	completedRunTime,
+	elapsedMs,
 	enabledScenes,
 	gestureEnabled,
 	gestureState,
+	goNext,
+	goPrevious,
 	lastAiMoment,
 	nextScene,
 	overlayHidden,
 	paused,
 	remainingMs,
+	removeMedia,
 	runProgress,
 	setActiveIndex,
 	setAutoAdvance,
@@ -57,10 +92,9 @@ export function HostPanel({
 	simulatedPrompt,
 	totalRunTime,
 	workspaceMode,
-	goNext,
-	goPrevious,
 }: HostPanelProps) {
-	const activeIndex = enabledScenes.findIndex(s => s.id === activeScene.id)
+	const activeSceneIndex =
+		enabledScenes.findIndex((s) => s.id === activeScene.id)
 
 	return (
 		<aside className="host-panel">
@@ -90,14 +124,16 @@ export function HostPanel({
 						<p className="run-card__now-label">Now playing</p>
 						<div className="run-card__scene-title">{activeScene.title}</div>
 					</div>
-					<div className="run-card__time-display">{formatClock(remainingMs)}</div>
+					<div className="run-card__time-display">
+						{formatClock(remainingMs)}
+					</div>
 				</div>
 				<div className="run-progress">
 					<span style={{ width: `${runProgress * 100}%` }} />
 				</div>
 				<div className="run-meta">
 					<span>
-						Scene {activeIndex + 1} of {enabledScenes.length}
+						Scene {activeSceneIndex + 1} of {enabledScenes.length}
 					</span>
 					<span>{formatClock(totalRunTime)} total</span>
 				</div>
@@ -105,10 +141,10 @@ export function HostPanel({
 
 			<div className="control-deck">
 				<button className="primary-action" onClick={goNext}>
-					Take next →
+					Take next &rarr;
 				</button>
 				<div className="controls-grid">
-					<button onClick={goPrevious}>← Back</button>
+					<button onClick={goPrevious}>&larr; Back</button>
 					<button onClick={() => setActiveIndex(0)}>Restart</button>
 				</div>
 				<div className="controls-grid">
@@ -135,16 +171,41 @@ export function HostPanel({
 						<div className="now-next">
 							<div>
 								<p className="eyebrow">Prepare mode</p>
-								<h2>Open the Creator tab</h2>
-								<p>
-									Build scenes, set timing, and lay out artifacts in the Creator.
-									Return here to run the room live.
-								</p>
+								<h2>Pre-show checklist</h2>
+								<p>Review before going live.</p>
 							</div>
+						</div>
+						<div style={{ padding: "6px 0" }}>
+							<ChecklistItem
+								checked={enabledScenes.length >= 2}
+								label={`${enabledScenes.length} scene${enabledScenes.length !== 1 ? "s" : ""} enabled`}
+							/>
+							<ChecklistItem
+								checked={enabledScenes.some(
+									(s) => (s.artifacts?.length ?? 0) > 0
+								)}
+								label="At least one scene has artifacts"
+							/>
+							<ChecklistItem
+								checked={enabledScenes.every(
+									(s) => s.cues.length > 0
+								)}
+								label="All scenes have speaker cues"
+							/>
+							<ChecklistItem
+								checked={!cameraError}
+								label="Camera is available"
+							/>
+							<ChecklistItem
+								checked={enabledScenes.some(
+									(s) => (s.media?.length ?? 0) > 0
+								)}
+								label="Media assets loaded"
+							/>
 						</div>
 						<div
 							style={{
-								marginTop: 12,
+								marginTop: 8,
 								padding: "8px 0",
 								borderTop: "1px solid var(--border)",
 							}}
@@ -170,6 +231,8 @@ export function HostPanel({
 									["O", "Overlay"],
 									["A", "Auto"],
 									["G", "Gesture"],
+									["⌘Z", "Undo"],
+									["⌘⇧Z", "Redo"],
 								].map(([key, label]) => (
 									<div key={key} className="key-hint-pair">
 										<span className="key-hint">{key}</span>
@@ -184,22 +247,27 @@ export function HostPanel({
 				{workspaceMode === "live" && (
 					<LivePanel
 						activeScene={activeScene}
-						nextScene={nextScene}
+						addMedia={addMedia}
 						gestureEnabled={gestureEnabled}
-						setGestureEnabled={setGestureEnabled}
 						gestureState={gestureState}
-						simulatedPrompt={simulatedPrompt}
+						lastAiMoment={lastAiMoment}
+						nextScene={nextScene}
+						removeMedia={removeMedia}
+						setGestureEnabled={setGestureEnabled}
 						setSimulatedPrompt={setSimulatedPrompt}
 						simulateAiMoment={simulateAiMoment}
-						lastAiMoment={lastAiMoment}
+						simulatedPrompt={simulatedPrompt}
 					/>
 				)}
 
 				{workspaceMode === "review" && (
 					<ReviewPanel
-						scenes={enabledScenes}
+						activeIndex={activeIndex}
 						activeScene={activeScene}
+						completedRunTime={completedRunTime}
+						elapsedMs={elapsedMs}
 						lastAiMoment={lastAiMoment}
+						scenes={enabledScenes}
 					/>
 				)}
 			</div>

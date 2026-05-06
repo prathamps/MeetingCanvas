@@ -7,6 +7,93 @@ import {
 	SceneTriggerType,
 } from "../types/meetingCanvas"
 
+export const addScene = (
+	document: SceneDocument,
+	scene: MeetingScene
+): SceneDocument => {
+	const sorted = sortTimeline(document.timeline)
+	const lastEvent = sorted[sorted.length - 1]
+	const startMs = lastEvent ? lastEvent.startMs + lastEvent.durationMs : 0
+	const newEvent: SceneTimelineEvent = {
+		id: `event-${scene.id}`,
+		sceneId: scene.id,
+		startMs,
+		durationMs: scene.durationMs,
+		enabled: scene.enabled,
+		trigger: "manual",
+	}
+	return {
+		...document,
+		updatedAt: new Date().toISOString(),
+		scenes: [...document.scenes, scene],
+		timeline: normalizeTimeline([...document.timeline, newEvent]),
+	}
+}
+
+export const removeScene = (
+	document: SceneDocument,
+	sceneId: string
+): SceneDocument => {
+	if (document.scenes.length <= 1) return document
+	return {
+		...document,
+		updatedAt: new Date().toISOString(),
+		scenes: document.scenes.filter((s) => s.id !== sceneId),
+		timeline: normalizeTimeline(
+			document.timeline.filter((e) => e.sceneId !== sceneId)
+		),
+	}
+}
+
+export const exportDocument = (document: SceneDocument): void => {
+	const json = JSON.stringify(document, null, 2)
+	const blob = new Blob([json], { type: "application/json" })
+	const url = URL.createObjectURL(blob)
+	const anchor = Object.assign(window.document.createElement("a"), {
+		href: url,
+		download: `${document.title.replace(/\s+/g, "-").toLowerCase()}-${Date.now()}.json`,
+	})
+	anchor.click()
+	URL.revokeObjectURL(url)
+}
+
+export const importDocument = (): Promise<SceneDocument | null> => {
+	return new Promise((resolve) => {
+		const input = Object.assign(window.document.createElement("input"), {
+			type: "file",
+			accept: ".json",
+		})
+		input.addEventListener("change", () => {
+			const file = input.files?.[0]
+			if (!file) {
+				resolve(null)
+				return
+			}
+			const reader = new FileReader()
+			reader.onload = () => {
+				try {
+					const parsed = JSON.parse(reader.result as string) as SceneDocument
+					if (
+						Array.isArray(parsed.scenes) &&
+						Array.isArray(parsed.timeline) &&
+						parsed.scenes.length > 0
+					) {
+						resolve(parsed)
+					} else {
+						window.alert("Invalid MeetingCanvas document format.")
+						resolve(null)
+					}
+				} catch {
+					window.alert("Failed to parse JSON file.")
+					resolve(null)
+				}
+			}
+			reader.readAsText(file)
+		})
+		input.click()
+	})
+}
+
 export const MIN_SCENE_DURATION_MS = 5000
 
 export const sortTimeline = (timeline: SceneTimelineEvent[]) =>

@@ -44,6 +44,10 @@ export function ArtifactCanvasEditor({
 		const rect = canvas.getBoundingClientRect()
 		const startX = event.clientX
 		const startY = event.clientY
+		const originX = artifact.x
+		const originY = artifact.y
+		const originW = artifact.width
+		const originH = artifact.height
 
 		const handleMove = (moveEvent: globalThis.PointerEvent) => {
 			const deltaX = ((moveEvent.clientX - startX) / rect.width) * 100
@@ -51,15 +55,15 @@ export function ArtifactCanvasEditor({
 
 			if (mode === "move") {
 				onUpdateArtifact(artifact.id, {
-					x: clamp(artifact.x + deltaX, 0, 100 - artifact.width),
-					y: clamp(artifact.y + deltaY, 0, 100 - artifact.height),
+					x: clamp(originX + deltaX, 0, 100 - originW),
+					y: clamp(originY + deltaY, 0, 100 - originH),
 				})
 				return
 			}
 
 			onUpdateArtifact(artifact.id, {
-				width: clamp(artifact.width + deltaX, 4, 100 - artifact.x),
-				height: clamp(artifact.height + deltaY, 4, 100 - artifact.y),
+				width: clamp(originW + deltaX, 4, 100 - originX),
+				height: clamp(originH + deltaY, 4, 100 - originY),
 			})
 		}
 
