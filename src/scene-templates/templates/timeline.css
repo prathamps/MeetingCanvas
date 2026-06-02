@@ -1,0 +1,124 @@
+.tmpl-timeline {
+	flex-direction: column;
+	justify-content: center;
+	gap: 44px;
+}
+
+.tmpl-timeline__heading {
+	margin: 0;
+	font-size: clamp(24px, 3.4vw, 48px);
+	font-weight: 700;
+	color: #f7f9fc;
+}
+
+.tmpl-timeline__track {
+	position: relative;
+	display: flex;
+	gap: clamp(16px, 3vw, 48px);
+}
+
+.tmpl-timeline__rail {
+	position: absolute;
+	background: rgba(255, 255, 255, 0.14);
+}
+
+/* Horizontal */
+.tmpl-timeline--horizontal .tmpl-timeline__track {
+	flex-direction: row;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.tmpl-timeline--horizontal .tmpl-timeline__rail {
+	top: 13px;
+	left: 4%;
+	right: 4%;
+	height: 2px;
+}
+
+.tmpl-timeline--horizontal .tmpl-timeline__node {
+	flex: 1 1 0;
+	text-align: center;
+	align-items: center;
+}
+
+/* Vertical */
+.tmpl-timeline--vertical .tmpl-timeline__track {
+	flex-direction: column;
+	gap: clamp(18px, 2.4vw, 30px);
+	max-width: 760px;
+}
+
+.tmpl-timeline--vertical .tmpl-timeline__rail {
+	top: 6px;
+	bottom: 6px;
+	left: 13px;
+	width: 2px;
+}
+
+.tmpl-timeline--vertical .tmpl-timeline__node {
+	flex-direction: row;
+	align-items: baseline;
+	gap: 18px;
+	text-align: left;
+}
+
+.tmpl-timeline--vertical .tmpl-timeline__label,
+.tmpl-timeline--vertical .tmpl-timeline__caption {
+	margin-left: 0;
+}
+
+/* Node */
+.tmpl-timeline__node {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tmpl-timeline__dot {
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	font-size: 13px;
+	font-weight: 700;
+	color: #0b0d12;
+	background: rgba(255, 255, 255, 0.16);
+	border: 2px solid rgba(255, 255, 255, 0.16);
+	flex: 0 0 auto;
+}
+
+.tmpl-timeline__node--done .tmpl-timeline__dot {
+	background: var(--accent);
+	border-color: var(--accent);
+}
+
+.tmpl-timeline__node--active .tmpl-timeline__dot {
+	background: var(--accent);
+	border-color: #fff;
+	box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.tmpl-timeline__node--upcoming .tmpl-timeline__dot {
+	background: transparent;
+}
+
+.tmpl-timeline__label {
+	font-size: clamp(15px, 1.9vw, 26px);
+	font-weight: 600;
+	color: #eef2f8;
+	line-height: 1.2;
+}
+
+.tmpl-timeline__node--upcoming .tmpl-timeline__label {
+	color: rgba(226, 232, 240, 0.6);
+}
+
+.tmpl-timeline__caption {
+	font-size: clamp(12px, 1.4vw, 17px);
+	color: rgba(226, 232, 240, 0.55);
+	max-width: 22ch;
+}

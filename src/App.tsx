@@ -9,6 +9,8 @@ import { MeetingStage } from "./components/MeetingStage/MeetingStage"
 import { PanelDragger } from "./components/PanelDragger/PanelDragger"
 import { useGestureControls } from "./hooks/useGestureControls"
 import { useMeetingRun } from "./hooks/useMeetingRun"
+import { useOutputBroadcast } from "./hooks/useOutputBroadcast"
+import { MeetingProvider } from "./context/MeetingContext"
 import { AppPage } from "./types/meetingCanvas"
 
 const MIN_HOST_WIDTH = 280
@@ -26,6 +28,15 @@ export default function App() {
 		enabled: run.gestureEnabled,
 		videoElement,
 		onGesture: run.handleGesture,
+	})
+
+	// Mirror the active scene to a popped-out /output window for OBS capture.
+	useOutputBroadcast({
+		scene: run.activeScene ?? null,
+		overlayHidden: run.overlayHidden,
+		mediaNavigation: run.mediaNavigation,
+		elapsedMs: run.elapsedMs,
+		revealStep: run.revealStep,
 	})
 
 	const runRef = useRef(run)
@@ -85,6 +96,18 @@ export default function App() {
 				case "G":
 					r.setGestureEnabled((g) => !g)
 					break
+				case ".":
+				case ">":
+				case "ArrowDown":
+					e.preventDefault()
+					r.revealNext()
+					break
+				case ",":
+				case "<":
+				case "ArrowUp":
+					e.preventDefault()
+					r.revealPrev()
+					break
 			}
 		}
 
@@ -112,12 +135,14 @@ export default function App() {
 			onSelectPage={setCurrentPage}
 			saveStatus={run.saveStatus}
 		>
+			<MeetingProvider value={{ ...run, gestureState, cameraError }}>
 			{currentPage === "creator" ? (
 				<CreatorPage
 					activeScene={run.activeScene}
 					addNewScene={run.addNewScene}
 					cameraError={cameraError}
 					document={run.sceneDocument}
+					duplicateScene={run.duplicateScene}
 					jumpToTimelineEvent={run.jumpToTimelineEvent}
 					mediaNavigation={run.mediaNavigation}
 					onCameraReady={handleCameraReady}
@@ -147,6 +172,8 @@ export default function App() {
 							webcamRef={webcamRef}
 							onCameraReady={handleCameraReady}
 							onCameraError={setCameraError}
+							elapsedMs={run.elapsedMs}
+							revealStep={run.revealStep}
 						/>
 					</div>
 
@@ -164,43 +191,13 @@ export default function App() {
 								className="meeting-canvas__host"
 								style={{ width: hostPanelWidth }}
 							>
-								<HostPanel
-									activeIndex={run.activeIndex}
-									activeScene={run.activeScene}
-									addMedia={run.addMedia}
-									autoAdvance={run.autoAdvance}
-									cameraError={cameraError}
-									completedRunTime={run.completedRunTime}
-									elapsedMs={run.elapsedMs}
-									enabledScenes={run.enabledScenes}
-									gestureEnabled={run.gestureEnabled}
-									gestureState={gestureState}
-									goNext={run.goNext}
-									goPrevious={run.goPrevious}
-									lastAiMoment={run.lastAiMoment}
-									nextScene={run.nextScene}
-									overlayHidden={run.overlayHidden}
-									paused={run.paused}
-									remainingMs={run.remainingMs}
-									removeMedia={run.removeMedia}
-									runProgress={run.runProgress}
-									setActiveIndex={run.setActiveIndex}
-									setAutoAdvance={run.setAutoAdvance}
-									setGestureEnabled={run.setGestureEnabled}
-									setOverlayHidden={run.setOverlayHidden}
-									setPaused={run.setPaused}
-									setSimulatedPrompt={run.setSimulatedPrompt}
-									setWorkspaceMode={run.setWorkspaceMode}
-									simulateAiMoment={run.simulateAiMoment}
-									simulatedPrompt={run.simulatedPrompt}
-									totalRunTime={run.totalRunTime}
-									workspaceMode={run.workspaceMode}
-								/>
+								<HostPanel />
 							</div>
 						</>
 					)}
 				</div>
 			)}
+			</MeetingProvider>
 		</AppShell>
 	)
 }

@@ -10,8 +10,13 @@ import {
 	MediaNavigationSignal,
 	MeetingScene,
 	SceneDocument,
-	SceneKind,
+	SceneTemplateId,
 } from "../../types/meetingCanvas"
+import {
+	getSceneTemplate,
+	sceneTemplateList,
+} from "../../scene-templates/registry"
+import { uid } from "../../utils/ids"
 import { formatClock } from "../../utils/time"
 import {
 	addSceneArtifact,
@@ -21,9 +26,10 @@ import {
 
 type CreatorPageProps = {
 	activeScene: MeetingScene
-	addNewScene: (kind: SceneKind) => void
+	addNewScene: (template: SceneTemplateId) => void
 	cameraError: string
 	document: SceneDocument
+	duplicateScene: (sceneId: string) => void
 	jumpToTimelineEvent: (eventId: string) => void
 	mediaNavigation?: MediaNavigationSignal
 	onCameraError: (error: string) => void
@@ -44,21 +50,12 @@ const MAX_RIGHT = 520
 const MIN_TIMELINE = 96
 const MAX_TIMELINE = 320
 
-const SCENE_KINDS: SceneKind[] = [
-	"presence",
-	"concept",
-	"timeline",
-	"media",
-	"network",
-	"profile",
-	"closing",
-]
-
 export function CreatorPage({
 	activeScene,
 	addNewScene,
 	cameraError,
 	document,
+	duplicateScene,
 	jumpToTimelineEvent,
 	mediaNavigation,
 	onCameraError,
@@ -107,7 +104,7 @@ export function CreatorPage({
 
 		const zIndex =
 			Math.max(0, ...(activeScene.artifacts ?? []).map((a) => a.zIndex)) + 1
-		const artifact = preset.create(`artifact-${preset.id}-${Date.now()}`, zIndex)
+		const artifact = preset.create(uid(`artifact-${preset.id}`), zIndex)
 		const positionedArtifact = position
 			? {
 					...artifact,
@@ -172,10 +169,11 @@ export function CreatorPage({
 							(e) => e.sceneId === scene.id
 						)
 						const isDisabled = event ? !event.enabled : false
+						const accent = getSceneTemplate(scene.template).accent
 						return (
 							<button
 								key={scene.id}
-								className={`${scene.id === activeScene.id ? "active" : ""} scene-kind--${scene.kind} ${isDisabled ? "disabled" : ""}`}
+								className={`${scene.id === activeScene.id ? "active" : ""} ${isDisabled ? "disabled" : ""}`}
 								onClick={() =>
 									isDisabled ? undefined : selectScene(scene.id)
 								}
@@ -185,16 +183,15 @@ export function CreatorPage({
 										: undefined
 								}
 								style={
-									isDisabled
-										? { opacity: 0.4, cursor: "not-allowed" }
-										: undefined
+									{
+										"--scene-accent": accent,
+										...(isDisabled
+											? { opacity: 0.4, cursor: "not-allowed" }
+											: {}),
+									} as React.CSSProperties
 								}
 							>
-								<span
-									className={`scene-kind-badge ${scene.kind}`}
-								>
-									{scene.kind}
-								</span>
+								<span className="scene-kind-badge">{scene.template}</span>
 								<strong>{scene.title}</strong>
 								<em className="scene-duration">
 									{formatClock(scene.durationMs)}
@@ -204,33 +201,34 @@ export function CreatorPage({
 					})}
 
 					{/* Add scene menu */}
-					<div style={{ position: "relative", marginTop: 4 }}>
+					<div className="scene-add-wrapper">
 						<button
 							className="scene-add-btn"
-							style={{
-								width: "100%",
-								color: "var(--text-accent)",
-								borderColor: "rgba(77,144,240,0.3)",
-								background: "rgba(77,144,240,0.06)",
-							}}
 							onClick={() => setShowAddMenu((s) => !s)}
 						>
 							+ Add scene
 						</button>
 						{showAddMenu && (
 							<div className="scene-add-menu">
-								{SCENE_KINDS.map((kind) => (
+								<div className="scene-add-menu__title">Add a scene</div>
+								{sceneTemplateList.map((template) => (
 									<button
-										key={kind}
+										key={template.id}
+										className="scene-add-item"
 										onClick={() => {
-											addNewScene(kind)
+											addNewScene(template.id)
 											setShowAddMenu(false)
 										}}
+										style={
+											{
+												"--scene-accent": template.accent,
+											} as React.CSSProperties
+										}
 									>
-										<span
-											className={`scene-kind-badge ${kind}`}
-										>
-											{kind}
+										<span className="scene-add-item__dot" />
+										<span className="scene-add-item__text">
+											<strong>{template.label}</strong>
+											<em>{template.description}</em>
 										</span>
 									</button>
 								))}
@@ -323,6 +321,7 @@ export function CreatorPage({
 								onDropPreset={addArtifactFromPreset}
 								onSelectArtifact={setSelectedArtifactId}
 								onUpdateArtifact={updateArtifact}
+								snap={showGrid}
 							/>
 						</div>
 					</div>
@@ -367,6 +366,7 @@ export function CreatorPage({
 				<SceneEditor
 					activeScene={activeScene}
 					document={document}
+					duplicateScene={duplicateScene}
 					removeScene={removeScene}
 					resetScript={resetScript}
 					selectScene={selectScene}

@@ -1,0 +1,25 @@
+.theme-switcher {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.theme-switcher__dot {
+	width: 15px;
+	height: 15px;
+	border-radius: 50%;
+	border: 1.5px solid transparent;
+	padding: 0;
+	cursor: pointer;
+	transition: transform 0.12s ease, box-shadow 0.12s ease;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4) inset;
+}
+
+.theme-switcher__dot:hover {
+	transform: scale(1.18);
+}
+
+.theme-switcher__dot.active {
+	border-color: var(--text-bright);
+	box-shadow: 0 0 0 2px var(--bg-header), 0 0 10px 1px currentColor;
+}

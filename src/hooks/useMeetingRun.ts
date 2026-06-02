@@ -1,78 +1,104 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+	Dispatch,
+	SetStateAction,
+	useCallback,
+	useEffect,
+	useMemo,
+	useReducer,
+	useRef,
+	useState,
+} from "react"
 import { defaultSceneDocument } from "../data/defaultSceneDocument"
 import { routeAiMoment } from "../utils/aiMomentRouter"
 import {
 	addScene as addSceneToDoc,
+	duplicateScene as duplicateSceneInDoc,
 	getRuntimeScenes,
-	migrateScenesToDocument,
 	removeScene as removeSceneFromDoc,
 	updateScene,
 	updateTimelineEvent,
 } from "../utils/sceneDocument"
+import { parseSceneDocument } from "../utils/documentSchema"
+import { uid } from "../utils/ids"
+import { buildScene } from "../scene-templates/registry"
+import { parseTemplateData } from "../scene-templates/schema"
+import {
+	createRunState,
+	runReducer,
+	type RunScene,
+} from "../run-engine/runEngine"
+import { useRunClock } from "../run-engine/useRunClock"
 import {
 	readBooleanStorage,
-	readStorage,
 	writeBooleanStorage,
 	writeStorage,
 } from "../utils/storage"
 import {
 	GestureEvent,
-	MediaNavigationSignal,
 	MeetingScene,
+	MediaNavigationSignal,
 	SceneDocument,
-	SceneKind,
+	SceneTemplateId,
 	WorkspaceMode,
 } from "../types/meetingCanvas"
 import { useDocumentHistory } from "./useDocumentHistory"
+
+/** Derive the engine's lightweight scene list (id + duration + trigger). */
+const toRunScenes = (
+	enabledScenes: MeetingScene[],
+	document: SceneDocument
+): RunScene[] =>
+	enabledScenes.map((scene) => {
+		const event = document.timeline.find((e) => e.sceneId === scene.id)
+		return {
+			id: scene.id,
+			durationMs: scene.durationMs,
+			trigger: event?.trigger ?? "manual",
+		}
+	})
 
 const DOCUMENT_STORAGE_KEY = "meetingcanvas.document.v1"
 const LEGACY_SCRIPT_STORAGE_KEY = "meetingcanvas.script.v1"
 const VIEWER_STORAGE_KEY = "meetingcanvas.viewerMode.v1"
 const AUTO_ADVANCE_STORAGE_KEY = "meetingcanvas.autoAdvance.v1"
 
-const isSceneDocument = (value: SceneDocument) =>
-	Array.isArray(value.scenes) &&
-	Array.isArray(value.timeline) &&
-	value.scenes.length > 0 &&
-	value.timeline.length > 0
-
-const loadDocument = () => {
-	const document = readStorage<SceneDocument>(
-		DOCUMENT_STORAGE_KEY,
-		defaultSceneDocument,
-		isSceneDocument
-	)
-	if (document !== defaultSceneDocument) {
-		return document
+const loadDocument = (): SceneDocument => {
+	// Stored documents are untrusted: validate + migrate (v1 → v2) before use.
+	const stored = window.localStorage.getItem(DOCUMENT_STORAGE_KEY)
+	if (stored) {
+		try {
+			const parsed = parseSceneDocument(JSON.parse(stored))
+			if (parsed) return parsed
+		} catch {
+			/* fall through to legacy / default */
+		}
 	}
 
-	const legacyScenes = readStorage<MeetingScene[]>(
-		LEGACY_SCRIPT_STORAGE_KEY,
-		[],
-		(value) => Array.isArray(value) && value.length > 0
-	)
+	// Very old format: a bare array of scenes under a legacy key.
+	const legacy = window.localStorage.getItem(LEGACY_SCRIPT_STORAGE_KEY)
+	if (legacy) {
+		try {
+			const migrated = parseSceneDocument({ scenes: JSON.parse(legacy) })
+			if (migrated) return migrated
+		} catch {
+			/* ignore */
+		}
+	}
 
-	return legacyScenes.length
-		? migrateScenesToDocument(legacyScenes)
-		: defaultSceneDocument
+	return defaultSceneDocument
 }
 
 export function useMeetingRun() {
+	const initialDocument = useMemo(loadDocument, [])
 	const {
 		document: sceneDocument,
 		setDocument: setSceneDocument,
 		undo,
 		redo,
 		resetHistory,
-	} = useDocumentHistory(loadDocument())
+	} = useDocumentHistory(initialDocument)
 
-	const [activeIndex, setActiveIndex] = useState(0)
-	const [paused, setPaused] = useState(false)
 	const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("live")
-	const [autoAdvance, setAutoAdvance] = useState(() =>
-		readBooleanStorage(AUTO_ADVANCE_STORAGE_KEY)
-	)
-	const [elapsedMs, setElapsedMs] = useState(0)
 	const [gestureEnabled, setGestureEnabled] = useState(false)
 	const [overlayHidden, setOverlayHidden] = useState(false)
 	const [mediaNavigation, setMediaNavigation] =
@@ -83,7 +109,6 @@ export function useMeetingRun() {
 	const [simulatedPrompt, setSimulatedPrompt] = useState("")
 	const [lastAiMoment, setLastAiMoment] = useState("No simulated AI moment yet")
 	const [saveStatus, setSaveStatus] = useState<"saved" | "saving">("saved")
-	const lastTickRef = useRef(Date.now())
 	const saveTimerRef = useRef<number>()
 
 	const scenes = useMemo(() => getRuntimeScenes(sceneDocument), [sceneDocument])
@@ -91,8 +116,40 @@ export function useMeetingRun() {
 		() => scenes.filter((scene) => scene.enabled),
 		[scenes]
 	)
+
+	// --- Run engine: one state machine, one clock ---------------------------
+	const [run, dispatch] = useReducer(runReducer, undefined, () =>
+		createRunState(
+			toRunScenes(getRuntimeScenes(initialDocument).filter((s) => s.enabled), initialDocument),
+			readBooleanStorage(AUTO_ADVANCE_STORAGE_KEY)
+		)
+	)
+
+	const runScenes = useMemo(
+		() => toRunScenes(enabledScenes, sceneDocument),
+		[enabledScenes, sceneDocument]
+	)
+	useEffect(() => {
+		dispatch({ type: "SET_SCENES", scenes: runScenes })
+	}, [runScenes])
+
+	const tick = useCallback((deltaMs: number) => {
+		dispatch({ type: "TICK", deltaMs })
+	}, [])
+	useRunClock(run.status === "running", tick)
+
+	const activeIndex = run.activeIndex
+	const elapsedMs = run.elapsedMs
+	const paused = run.status === "paused"
+	const autoAdvance = run.autoAdvance
+	const revealStep = run.revealStep
+
 	const activeScene = enabledScenes[activeIndex] ?? enabledScenes[0]
 	const nextScene = enabledScenes[(activeIndex + 1) % enabledScenes.length]
+
+	// Active scene's trigger (from the engine), kept in a ref for handleGesture.
+	const activeTriggerRef = useRef(run.scenes[activeIndex]?.trigger ?? "manual")
+	activeTriggerRef.current = run.scenes[activeIndex]?.trigger ?? "manual"
 	const totalRunTime = useMemo(
 		() => enabledScenes.reduce((total, scene) => total + scene.durationMs, 0),
 		[enabledScenes]
@@ -126,83 +183,53 @@ export function useMeetingRun() {
 		[autoAdvance]
 	)
 
-	useEffect(() => {
-		if (activeIndex >= enabledScenes.length) {
-			setActiveIndex(Math.max(enabledScenes.length - 1, 0))
-		}
-	}, [activeIndex, enabledScenes.length])
-
-	useEffect(() => {
-		setElapsedMs(0)
-		lastTickRef.current = Date.now()
-	}, [activeScene?.id])
-
-	useEffect(() => {
-		if (paused) {
-			return
-		}
-
-		lastTickRef.current = Date.now()
-		const ticker = window.setInterval(() => {
-			const now = Date.now()
-			const delta = now - lastTickRef.current
-			lastTickRef.current = now
-			setElapsedMs((current) => current + delta)
-		}, 250)
-
-		return () => window.clearInterval(ticker)
-	}, [paused, activeScene?.id])
-
-	const goToScene = useCallback(
-		(sceneId: string) => {
-			const nextIndex = enabledScenes.findIndex((scene) => scene.id === sceneId)
-			if (nextIndex >= 0) {
-				setOverlayHidden(false)
-				setActiveIndex(nextIndex)
-			}
-		},
-		[enabledScenes]
-	)
-
 	const goNext = useCallback(() => {
-		if (!enabledScenes.length) {
-			return
-		}
-
 		setOverlayHidden(false)
-		setActiveIndex((index) => (index + 1) % enabledScenes.length)
-	}, [enabledScenes.length])
+		dispatch({ type: "NEXT" })
+	}, [])
 
 	const goPrevious = useCallback(() => {
-		if (!enabledScenes.length) {
-			return
-		}
-
 		setOverlayHidden(false)
-		setActiveIndex(
-			(index) => (index - 1 + enabledScenes.length) % enabledScenes.length
-		)
-	}, [enabledScenes.length])
+		dispatch({ type: "PREV" })
+	}, [])
 
-	// Auto-advance driven by elapsed time — no separate setTimeout race
-	useEffect(() => {
-		if (!activeScene || paused || !autoAdvance) {
-			return
-		}
+	const goToScene = useCallback((sceneId: string) => {
+		setOverlayHidden(false)
+		dispatch({ type: "GOTO_ID", sceneId })
+	}, [])
 
-		if (elapsedMs >= activeScene.durationMs) {
-			goNext()
-		}
-	}, [activeScene, autoAdvance, elapsedMs, goNext, paused])
+	const setActiveIndex = useCallback((index: number) => {
+		dispatch({ type: "GOTO", index })
+	}, [])
+
+	// Build-step reveal (click-to-reveal elements within the active scene).
+	const revealNext = useCallback(() => dispatch({ type: "REVEAL_NEXT" }), [])
+	const revealPrev = useCallback(() => dispatch({ type: "REVEAL_PREV" }), [])
+
+	// Preserve the old SetStateAction<boolean> signatures, backed by the engine.
+	const pausedRef = useRef(paused)
+	pausedRef.current = paused
+	const setPaused: Dispatch<SetStateAction<boolean>> = useCallback((action) => {
+		const value =
+			typeof action === "function" ? action(pausedRef.current) : action
+		dispatch({ type: value ? "PAUSE" : "PLAY" })
+	}, [])
+
+	const autoAdvanceRef = useRef(autoAdvance)
+	autoAdvanceRef.current = autoAdvance
+	const setAutoAdvance: Dispatch<SetStateAction<boolean>> = useCallback(
+		(action) => {
+			const value =
+				typeof action === "function" ? action(autoAdvanceRef.current) : action
+			dispatch({ type: "SET_AUTO_ADVANCE", value })
+		},
+		[]
+	)
 
 	const handleGesture = useCallback(
 		(event: GestureEvent) => {
-			if (!activeScene) {
-				return
-			}
-
 			if (event.type === "pinch") {
-				setPaused((current) => !current)
+				dispatch({ type: "TOGGLE_PAUSE" })
 				return
 			}
 
@@ -218,15 +245,23 @@ export function useMeetingRun() {
 
 			if (event.type === "swipeRight" || event.type === "swipeLeft") {
 				const direction = event.type === "swipeRight" ? "next" : "previous"
-				if (activeScene.media?.length) {
+				if (activeScene?.template === "gallery") {
 					setMediaNavigation({ direction, nonce: event.timestamp })
+					return
+				}
+
+				// A "gesture"-triggered scene advances through the engine's trigger
+				// system; everything else uses manual navigation.
+				if (direction === "next" && activeTriggerRef.current === "gesture") {
+					setOverlayHidden(false)
+					dispatch({ type: "TRIGGER", kind: "gesture" })
 					return
 				}
 
 				direction === "next" ? goNext() : goPrevious()
 			}
 		},
-		[activeScene, goNext, goPrevious]
+		[activeScene?.template, goNext, goPrevious]
 	)
 
 	const updateDocument = (updater: (document: SceneDocument) => SceneDocument) => {
@@ -258,10 +293,7 @@ export function useMeetingRun() {
 	}
 
 	const selectScene = (sceneId: string) => {
-		const nextIndex = enabledScenes.findIndex((scene) => scene.id === sceneId)
-		if (nextIndex >= 0) {
-			setActiveIndex(nextIndex)
-		}
+		dispatch({ type: "GOTO_ID", sceneId })
 	}
 
 	const jumpToTimelineEvent = (eventId: string) => {
@@ -273,8 +305,7 @@ export function useMeetingRun() {
 
 	const resetScript = () => {
 		resetHistory(defaultSceneDocument)
-		setActiveIndex(0)
-		setPaused(false)
+		dispatch({ type: "RESET" })
 		setAutoAdvance(false)
 		setLastAiMoment("Script reset to the default meeting flow")
 	}
@@ -287,52 +318,57 @@ export function useMeetingRun() {
 		}
 	}
 
-	const addNewScene = (kind: SceneKind) => {
-		const id = `scene-${kind}-${Date.now()}`
-		const scene: MeetingScene = {
-			id,
-			kind,
-			title: `New ${kind} scene`,
-			eyebrow: kind,
-			description: "",
-			durationMs: 12000,
-			enabled: true,
-			layout: "right-panel",
-			cues: [],
-			aiMoments: [],
-		}
-		updateDocument((current) => addSceneToDoc(current, scene))
+	const addNewScene = (template: SceneTemplateId) => {
+		const id = uid(`scene-${template}`)
+		updateDocument((current) => addSceneToDoc(current, buildScene(template, id)))
 	}
 
 	const removeExistingScene = (sceneId: string) => {
 		updateDocument((current) => removeSceneFromDoc(current, sceneId))
 	}
 
+	const duplicateScene = (sceneId: string) => {
+		updateDocument((current) =>
+			duplicateSceneInDoc(current, sceneId, uid("scene-copy"))
+		)
+	}
+
+	// Media lives in the gallery template's data; these are no-ops elsewhere.
 	const addMedia = (sceneId: string, url: string) => {
 		updateDocument((current) =>
-			updateScene(current, sceneId, (scene) => ({
-				...scene,
-				media: [
-					...(scene.media ?? []),
-					{
-						id: Date.now(),
-						title: `Media ${(scene.media?.length ?? 0) + 1}`,
-						url,
-						type: url.match(/\.(mp4|webm|mov)/)
-							? ("video" as const)
-							: ("image" as const),
+			updateScene(current, sceneId, (scene) => {
+				if (scene.template !== "gallery") return scene
+				const data = parseTemplateData("gallery", scene.data)
+				const nextId =
+					data.items.reduce((max, item) => Math.max(max, item.id), 0) + 1
+				const type = /\.(mp4|webm|mov)/i.test(url) ? "video" : "image"
+				return {
+					...scene,
+					data: {
+						...data,
+						items: [
+							...data.items,
+							{ id: nextId, url, type, title: `Media ${data.items.length + 1}` },
+						],
 					},
-				],
-			}))
+				}
+			})
 		)
 	}
 
 	const removeMedia = (sceneId: string, mediaId: number) => {
 		updateDocument((current) =>
-			updateScene(current, sceneId, (scene) => ({
-				...scene,
-				media: (scene.media ?? []).filter((m) => m.id !== mediaId),
-			}))
+			updateScene(current, sceneId, (scene) => {
+				if (scene.template !== "gallery") return scene
+				const data = parseTemplateData("gallery", scene.data)
+				return {
+					...scene,
+					data: {
+						...data,
+						items: data.items.filter((item) => item.id !== mediaId),
+					},
+				}
+			})
 		)
 	}
 
@@ -343,6 +379,7 @@ export function useMeetingRun() {
 		addNewScene,
 		autoAdvance,
 		completedRunTime,
+		duplicateScene,
 		elapsedMs,
 		enabledScenes,
 		gestureEnabled,
@@ -360,6 +397,9 @@ export function useMeetingRun() {
 		removeExistingScene,
 		removeMedia,
 		resetScript,
+		revealNext,
+		revealPrev,
+		revealStep,
 		runProgress,
 		saveStatus,
 		sceneDocument,

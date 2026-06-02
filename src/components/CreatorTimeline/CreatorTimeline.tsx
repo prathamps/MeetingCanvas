@@ -3,10 +3,16 @@ import {
 	MIN_SCENE_DURATION_MS,
 	getDocumentTotalTime,
 	reorderTimelineEvent,
+	setSceneTrigger,
 	sortTimeline,
 	updateTimelineEvent,
 } from "../../utils/sceneDocument"
-import { SceneDocument, SceneTimelineEvent } from "../../types/meetingCanvas"
+import {
+	SceneDocument,
+	SceneTimelineEvent,
+	SceneTriggerType,
+} from "../../types/meetingCanvas"
+import { getSceneTemplate } from "../../scene-templates/registry"
 import { formatClock } from "../../utils/time"
 import "./CreatorTimeline.css"
 
@@ -32,22 +38,16 @@ type DragState = {
 
 type MoveOffset = { id: string; deltaX: number } | null
 
-const KIND_COLORS: Record<string, string> = {
-	presence: "#5b8ce8",
-	concept: "#9b72ef",
-	timeline: "#3db38a",
-	media: "#e8a838",
-	network: "#64c8e8",
-	profile: "#e87878",
-	closing: "#b4b4c8",
-}
-
 const TRIGGER_LABELS: Record<string, string> = {
 	manual: "M",
 	time: "T",
 	gesture: "G",
 	ai: "AI",
 }
+
+const TRIGGER_CYCLE: SceneTriggerType[] = ["manual", "time", "gesture", "ai"]
+const nextTrigger = (current: SceneTriggerType): SceneTriggerType =>
+	TRIGGER_CYCLE[(TRIGGER_CYCLE.indexOf(current) + 1) % TRIGGER_CYCLE.length]
 
 function computeDropLeft(
 	events: SceneTimelineEvent[],
@@ -274,7 +274,9 @@ export function CreatorTimeline({
 					{/* Scene blocks */}
 					{events.map((event) => {
 						const scene = sceneById.get(event.sceneId)
-						const kindColor = KIND_COLORS[scene?.kind ?? ""] ?? "#4d90f0"
+						const kindColor = scene
+							? getSceneTemplate(scene.template).accent
+							: "#4d90f0"
 						const isDragging = moveOffset?.id === event.id
 						const leftPct = (event.startMs / totalTime) * 100
 						const widthPct = Math.max((event.durationMs / totalTime) * 100, 1.5)
@@ -337,9 +339,20 @@ export function CreatorTimeline({
 								className="creator-timeline__trigger-chip"
 								style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
 							>
-								<span data-trigger={event.trigger}>
+								<button
+									type="button"
+									data-trigger={event.trigger}
+									title={`Trigger: ${event.trigger} — click to change`}
+									onPointerDown={(e) => e.stopPropagation()}
+									onClick={(e) => {
+										e.stopPropagation()
+										updateDocument((doc) =>
+											setSceneTrigger(doc, event.id, nextTrigger(event.trigger))
+										)
+									}}
+								>
 									{TRIGGER_LABELS[event.trigger] ?? event.trigger}
-								</span>
+								</button>
 							</div>
 						)
 					})}

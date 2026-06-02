@@ -235,55 +235,6 @@
   right: 0;
 }
 
-.scene-layer .network-container,
-.scene-layer .butterfly-container,
-.scene-layer .network-graph-container,
-.scene-layer .saahaya-container {
-  top: 0;
-  right: 0;
-  transform: scale(0.96);
-  transform-origin: top right;
-}
-
-.scene-layer .timeline-container {
-  position: absolute;
-  top: 0;
-  right: 42px;
-  transform: scale(0.94);
-  transform-origin: top right;
-}
-
-/* Scene info overlay */
-
-.scene-info {
-  position: absolute;
-  left: 22px;
-  bottom: 60px;
-  width: min(360px, calc(100% - 44px));
-  padding: 14px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  background: rgba(8, 9, 12, 0.84);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.44);
-  z-index: 6;
-}
-
-.scene-info h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.15;
-  color: #f0f2f7;
-}
-
-.scene-info p {
-  margin: 7px 0 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: rgba(240, 242, 247, 0.6);
-}
-
 .eyebrow {
   margin: 0 0 5px;
   color: var(--green);
@@ -293,28 +244,11 @@
   letter-spacing: 0.8px;
 }
 
-.cue-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 10px;
-}
-
-.cue-list span {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(240, 242, 247, 0.75);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-}
-
 /* Stage HUD */
 
 .stage-status {
   position: absolute;
-  z-index: 8;
+  z-index: 10;
   left: 14px;
   top: 14px;
   display: flex;
@@ -353,7 +287,7 @@
 
 .stage-timer {
   position: absolute;
-  z-index: 8;
+  z-index: 10;
   left: 14px;
   bottom: 14px;
   width: 220px;
@@ -405,7 +339,7 @@
 
 .viewer-toggle {
   position: absolute;
-  z-index: 8;
+  z-index: 11;
   right: 14px;
   top: 14px;
   padding: 5px 9px;
@@ -428,7 +362,7 @@
 
 .overlay-hidden {
   position: absolute;
-  z-index: 8;
+  z-index: 10;
   right: 14px;
   bottom: 14px;
   padding: 6px 10px;
@@ -907,8 +841,8 @@ button:disabled {
 }
 
 .primary-action:hover:not(:disabled) {
-  background: #5e9df4;
-  border-color: #5e9df4;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
   color: #fff;
 }
 
@@ -1415,15 +1349,9 @@ textarea:focus {
   text-transform: uppercase;
   letter-spacing: 0.2px;
   flex-shrink: 0;
+  background: color-mix(in srgb, var(--scene-accent, var(--text-dim)) 18%, transparent);
+  color: var(--scene-accent, var(--text-dim));
 }
-
-.scene-kind-badge.presence  { background: rgba(91, 140, 232, 0.18); color: #7aabff; }
-.scene-kind-badge.concept   { background: rgba(155, 114, 239, 0.18); color: #c4a4ff; }
-.scene-kind-badge.timeline  { background: rgba(61, 179, 138, 0.18);  color: #5ed8ae; }
-.scene-kind-badge.media     { background: rgba(232, 168, 56, 0.18);  color: #f0c060; }
-.scene-kind-badge.network   { background: rgba(100, 200, 232, 0.18); color: #82d8f0; }
-.scene-kind-badge.profile   { background: rgba(232, 120, 120, 0.18); color: #f0a0a0; }
-.scene-kind-badge.closing   { background: rgba(180, 180, 200, 0.18); color: #c8c8d8; }
 
 .project-scene-list strong {
   min-width: 0;
@@ -1469,21 +1397,13 @@ textarea:focus {
   transition: background 120ms;
 }
 
-.project-scene-list button.scene-kind--presence::before  { background: rgba(91, 140, 232, 0.35); }
-.project-scene-list button.scene-kind--concept::before   { background: rgba(155, 114, 239, 0.35); }
-.project-scene-list button.scene-kind--timeline::before  { background: rgba(61, 179, 138, 0.35); }
-.project-scene-list button.scene-kind--media::before     { background: rgba(232, 168, 56, 0.35); }
-.project-scene-list button.scene-kind--network::before   { background: rgba(100, 200, 232, 0.35); }
-.project-scene-list button.scene-kind--profile::before   { background: rgba(232, 120, 120, 0.35); }
-.project-scene-list button.scene-kind--closing::before   { background: rgba(180, 180, 200, 0.35); }
+.project-scene-list button::before {
+  background: color-mix(in srgb, var(--scene-accent, var(--border)) 35%, transparent);
+}
 
-.project-scene-list button.active.scene-kind--presence::before  { background: #5b8ce8; }
-.project-scene-list button.active.scene-kind--concept::before   { background: #9b72ef; }
-.project-scene-list button.active.scene-kind--timeline::before  { background: #3db38a; }
-.project-scene-list button.active.scene-kind--media::before     { background: #e8a838; }
-.project-scene-list button.active.scene-kind--network::before   { background: #64c8e8; }
-.project-scene-list button.active.scene-kind--profile::before   { background: #e87878; }
-.project-scene-list button.active.scene-kind--closing::before   { background: #b4b4c8; }
+.project-scene-list button.active::before {
+  background: var(--scene-accent, var(--accent));
+}
 
 /* Canvas toolbar */
 
@@ -1670,13 +1590,6 @@ textarea:focus {
     width: 100%;
   }
 
-  .scene-info {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    width: auto;
-  }
-
   .creator-page {
     flex-direction: column;
     overflow-y: auto;
@@ -1783,28 +1696,283 @@ select option {
   position: absolute;
   bottom: 100%;
   left: 0;
-  right: 0;
+  width: max(100%, 260px);
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 4px;
-  margin-bottom: 4px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  gap: 2px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border-hi);
+  border-radius: 10px;
   background: var(--bg-elevated);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
-.scene-add-menu button {
+.scene-add-menu__title {
+  padding: 4px 8px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.scene-add-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  justify-content: flex-start;
-  border: none;
+  text-align: left;
+  border: 1px solid transparent;
   background: transparent;
-  padding: 5px 6px;
-  border-radius: 3px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  cursor: pointer;
 }
 
-.scene-add-menu button:hover:not(:disabled) {
+.scene-add-item:hover {
   background: var(--bg-hover);
+  border-color: var(--border);
+}
+
+.scene-add-item__dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--scene-accent, var(--accent));
+  box-shadow: 0 0 8px 0 var(--scene-accent, var(--accent));
+}
+
+.scene-add-item__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.scene-add-item__text strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.scene-add-item__text em {
+  font-size: 10.5px;
+  font-style: normal;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================
+   Focus-visible — keyboard accessibility
+   ============================================================ */
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--border-hi);
+  outline-offset: 1px;
+}
+
+.canvas-toolbar__btn:focus-visible,
+.scene-name:focus-visible,
+.artifact-dock__items button:focus-visible,
+.artifact-layers button:focus-visible,
+.project-scene-list button:focus-visible {
+  outline: 2px solid var(--border-hi);
+  outline-offset: -1px;
+}
+
+/* ============================================================
+   Danger button — used for delete actions
+   ============================================================ */
+
+.btn-danger {
+  border-color: rgba(224, 82, 82, 0.35);
+  background: rgba(224, 82, 82, 0.08);
+  color: var(--red);
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: rgba(224, 82, 82, 0.55);
+  background: rgba(224, 82, 82, 0.15);
+  color: #f07070;
+}
+
+/* ============================================================
+   Creator page polish — refined canvas frame & toolbar
+   ============================================================ */
+
+.creator-page__stage-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(77, 144, 240, 0.03) 0%, transparent 70%);
+}
+
+.creator-page__canvas-shell {
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.creator-page__canvas-shell:hover {
+  border-color: rgba(77, 144, 240, 0.25);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(77, 144, 240, 0.08);
+}
+
+/* ============================================================
+   Smooth scrollbar styling for all panels
+   ============================================================ */
+
+.scene-editor__inspector::-webkit-scrollbar,
+.project-scene-list::-webkit-scrollbar,
+.artifact-layers::-webkit-scrollbar,
+.artifact-dock__items::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scene-editor__inspector::-webkit-scrollbar-thumb,
+.project-scene-list::-webkit-scrollbar-thumb,
+.artifact-layers::-webkit-scrollbar-thumb,
+.artifact-dock__items::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 99px;
+}
+
+.scene-editor__inspector::-webkit-scrollbar-track,
+.project-scene-list::-webkit-scrollbar-track,
+.artifact-layers::-webkit-scrollbar-track,
+.artifact-dock__items::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ============================================================
+   Scene add button — polished style
+   ============================================================ */
+
+.scene-add-wrapper {
+  position: relative;
+  margin-top: 4px;
+}
+
+.scene-add-btn {
+  width: 100%;
+  color: var(--text-accent);
+  border-color: rgba(77, 144, 240, 0.3);
+  border-style: dashed;
+  background: rgba(77, 144, 240, 0.06);
+  transition: all 180ms ease;
+}
+
+.scene-add-btn:hover:not(:disabled) {
+  background: rgba(77, 144, 240, 0.12);
+  border-color: var(--accent);
+  border-style: dashed;
+  color: var(--accent-hover);
+}
+
+/* ============================================================
+   UI polish — transitions, focus, hover affordances
+   ============================================================ */
+
+button,
+input,
+select,
+textarea {
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.12s ease;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+
+/* Primary call-to-action gets a subtle lift + glow */
+.primary-action {
+  box-shadow: 0 8px 22px -12px var(--accent-glow);
+}
+.primary-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px -10px var(--accent-glow);
+}
+.primary-action:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Scene list items respond to hover */
+.project-scene-list button:not(.active):not(:disabled):hover {
+  background: var(--bg-hover);
+}
+
+/* Palette element cards lift on hover */
+.element-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-hi);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Control-deck + generic panel buttons brighten their border on hover */
+.control-deck button:hover,
+.controls-grid button:hover,
+.scene-add-btn:hover {
+  border-color: var(--border-hi);
+  color: var(--text-bright);
+}
+
+/* Empty state — a touch more presence */
+.empty-state {
+  gap: 16px;
+}
+.empty-state::before {
+  content: "MC";
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #06110e;
+  background: linear-gradient(150deg, var(--accent-hover), var(--accent));
+}
+.empty-state button {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hi);
+  background: var(--accent);
+  color: #06110e;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Build-step reveal controls in the host panel */
+.reveal-controls {
+  grid-template-columns: 1fr 1fr auto;
+}
+.reveal-controls__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-accent);
 }

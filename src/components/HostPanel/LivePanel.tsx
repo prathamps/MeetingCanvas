@@ -1,38 +1,34 @@
-import { GestureState, MeetingScene } from "../../types/meetingCanvas"
+import { parseTemplateData } from "../../scene-templates/schema"
+import { useMeeting } from "../../context/MeetingContext"
 
-type LivePanelProps = {
-	activeScene: MeetingScene
-	addMedia: (sceneId: string, url: string) => void
-	gestureEnabled: boolean
-	gestureState: GestureState
-	lastAiMoment: string
-	nextScene?: MeetingScene
-	removeMedia: (sceneId: string, mediaId: number) => void
-	setGestureEnabled: (updater: (current: boolean) => boolean) => void
-	setSimulatedPrompt: (value: string) => void
-	simulateAiMoment: (prompt: string) => void
-	simulatedPrompt: string
-}
+export function LivePanel() {
+	const {
+		activeScene,
+		addMedia,
+		gestureEnabled,
+		gestureState,
+		lastAiMoment,
+		nextScene,
+		removeMedia,
+		setGestureEnabled,
+		setSimulatedPrompt,
+		simulateAiMoment,
+		simulatedPrompt,
+	} = useMeeting()
 
-export function LivePanel({
-	activeScene,
-	addMedia,
-	gestureEnabled,
-	gestureState,
-	lastAiMoment,
-	nextScene,
-	removeMedia,
-	setGestureEnabled,
-	setSimulatedPrompt,
-	simulateAiMoment,
-	simulatedPrompt,
-}: LivePanelProps) {
+	if (!activeScene) return null
+
 	const handleRoute = () => {
 		if (simulatedPrompt.trim()) {
 			simulateAiMoment(simulatedPrompt)
 			setSimulatedPrompt("")
 		}
 	}
+
+	const galleryItems =
+		activeScene.template === "gallery"
+			? parseTemplateData("gallery", activeScene.data).items
+			: []
 
 	return (
 		<>
@@ -107,52 +103,52 @@ export function LivePanel({
 				)}
 			</section>
 
-			<section className="panel-section">
-				<div className="section-title">
-					<h2>Media tray</h2>
-				</div>
-				<div className="media-tray">
-					{activeScene.media?.length ? (
-						activeScene.media.map((item) => (
-							<div className="media-chip" key={item.id}>
-								<span>{item.type}</span>
-								<strong>{item.title}</strong>
-								<button
-									onClick={() =>
-										removeMedia(activeScene.id, item.id)
-									}
-									title="Remove"
-									style={{
-										marginLeft: "auto",
-										padding: "0 4px",
-										border: "none",
-										background: "transparent",
-										color: "var(--red)",
-										cursor: "pointer",
-										fontSize: 11,
-										fontWeight: 700,
-									}}
-								>
-									&times;
-								</button>
-							</div>
-						))
-					) : (
-						<p className="microcopy">No media in this scene.</p>
-					)}
-				</div>
-				<button
-					style={{ width: "100%", marginTop: 6 }}
-					onClick={() => {
-						const url = window.prompt("Media URL (image or video):")
-						if (url?.trim()) {
-							addMedia(activeScene.id, url.trim())
-						}
-					}}
-				>
-					+ Add media
-				</button>
-			</section>
+			{activeScene.template === "gallery" ? (
+				<section className="panel-section">
+					<div className="section-title">
+						<h2>Media tray</h2>
+					</div>
+					<div className="media-tray">
+						{galleryItems.length ? (
+							galleryItems.map((item) => (
+								<div className="media-chip" key={item.id}>
+									<span>{item.type}</span>
+									<strong>{item.title || item.url}</strong>
+									<button
+										onClick={() => removeMedia(activeScene.id, item.id)}
+										title="Remove"
+										style={{
+											marginLeft: "auto",
+											padding: "0 4px",
+											border: "none",
+											background: "transparent",
+											color: "var(--red)",
+											cursor: "pointer",
+											fontSize: 11,
+											fontWeight: 700,
+										}}
+									>
+										&times;
+									</button>
+								</div>
+							))
+						) : (
+							<p className="microcopy">No media in this gallery yet.</p>
+						)}
+					</div>
+					<button
+						style={{ width: "100%", marginTop: 6 }}
+						onClick={() => {
+							const url = window.prompt("Media URL (image or video):")
+							if (url?.trim()) {
+								addMedia(activeScene.id, url.trim())
+							}
+						}}
+					>
+						+ Add media
+					</button>
+				</section>
+			) : null}
 		</>
 	)
 }

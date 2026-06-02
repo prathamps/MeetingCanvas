@@ -19,6 +19,8 @@ type MeetingStageProps = {
 	webcamRef: RefObject<Webcam>
 	onCameraReady: () => void
 	onCameraError: (error: string) => void
+	elapsedMs?: number
+	revealStep?: number
 }
 
 export function MeetingStage({
@@ -36,6 +38,8 @@ export function MeetingStage({
 	webcamRef,
 	onCameraReady,
 	onCameraError,
+	elapsedMs = 0,
+	revealStep = 0,
 }: MeetingStageProps) {
 	const modeLabel = paused ? "Paused" : autoAdvance ? "Timed" : "Manual"
 
@@ -71,6 +75,8 @@ export function MeetingStage({
 					scene={activeScene}
 					mediaNavigation={mediaNavigation}
 					showArtifacts={showArtifacts}
+					elapsedMs={elapsedMs}
+					revealStep={revealStep}
 				/>
 			)}
 

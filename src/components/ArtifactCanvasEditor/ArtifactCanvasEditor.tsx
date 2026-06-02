@@ -1,5 +1,6 @@
 import { PointerEvent, useRef } from "react"
 import { SceneArtifact } from "../../types/meetingCanvas"
+import { ArtifactContent } from "../ArtifactOverlay/artifactContent"
 import "./ArtifactCanvasEditor.css"
 
 type ArtifactCanvasEditorProps = {
@@ -8,9 +9,13 @@ type ArtifactCanvasEditorProps = {
 	onSelectArtifact: (artifactId: string) => void
 	onDropPreset?: (presetId: string, position: { x: number; y: number }) => void
 	onUpdateArtifact: (artifactId: string, patch: Partial<SceneArtifact>) => void
+	/** Snap drag/resize to a 2% grid (matches the visual grid toggle). */
+	snap?: boolean
 }
 
 type DragMode = "move" | "resize"
+
+const SNAP_STEP = 2
 
 const clamp = (value: number, min: number, max: number) =>
 	Math.min(Math.max(value, min), max)
@@ -21,8 +26,11 @@ export function ArtifactCanvasEditor({
 	onDropPreset,
 	onSelectArtifact,
 	onUpdateArtifact,
+	snap = false,
 }: ArtifactCanvasEditorProps) {
 	const canvasRef = useRef<HTMLDivElement>(null)
+	const snapValue = (value: number) =>
+		snap ? Math.round(value / SNAP_STEP) * SNAP_STEP : value
 	const orderedArtifacts = [...(artifacts ?? [])].sort(
 		(a, b) => a.zIndex - b.zIndex
 	)
@@ -55,15 +63,15 @@ export function ArtifactCanvasEditor({
 
 			if (mode === "move") {
 				onUpdateArtifact(artifact.id, {
-					x: clamp(originX + deltaX, 0, 100 - originW),
-					y: clamp(originY + deltaY, 0, 100 - originH),
+					x: clamp(snapValue(originX + deltaX), 0, 100 - originW),
+					y: clamp(snapValue(originY + deltaY), 0, 100 - originH),
 				})
 				return
 			}
 
 			onUpdateArtifact(artifact.id, {
-				width: clamp(originW + deltaX, 4, 100 - originX),
-				height: clamp(originH + deltaY, 4, 100 - originY),
+				width: clamp(snapValue(originW + deltaX), 4, 100 - originX),
+				height: clamp(snapValue(originH + deltaY), 4, 100 - originY),
 			})
 		}
 
@@ -95,8 +103,8 @@ export function ArtifactCanvasEditor({
 				event.preventDefault()
 				const rect = canvas.getBoundingClientRect()
 				onDropPreset(presetId, {
-					x: clamp(((event.clientX - rect.left) / rect.width) * 100, 0, 96),
-					y: clamp(((event.clientY - rect.top) / rect.height) * 100, 0, 96),
+					x: clamp(snapValue(((event.clientX - rect.left) / rect.width) * 100), 0, 96),
+					y: clamp(snapValue(((event.clientY - rect.top) / rect.height) * 100), 0, 96),
 				})
 			}}
 		>
@@ -126,16 +134,16 @@ export function ArtifactCanvasEditor({
 								opacity: artifact.opacity,
 							}}
 						>
-							{artifact.kind === "image" && artifact.imageUrl ? (
-								<img src={artifact.imageUrl} alt={artifact.name} />
-							) : null}
-							{artifact.kind !== "image" && artifact.kind !== "shape" ? (
-								<span>{artifact.text}</span>
-							) : null}
+							<ArtifactContent artifact={artifact} />
 						</div>
 						{selected ? (
 							<>
-								<div className="editable-artifact__label">{artifact.name}</div>
+								<div className="editable-artifact__label">
+								{artifact.name}
+								<span className="editable-artifact__coords">
+									{Math.round(artifact.x)}, {Math.round(artifact.y)}
+								</span>
+							</div>
 								<button
 									className="editable-artifact__handle"
 									aria-label={`Resize ${artifact.name}`}

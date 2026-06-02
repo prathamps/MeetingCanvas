@@ -1,11 +1,13 @@
 import {
 	MeetingScene,
 	SceneArtifact,
+	SceneData,
 	SceneDocument,
 	SceneLayout,
 	SceneTimelineEvent,
 	SceneTriggerType,
 } from "../types/meetingCanvas"
+import { parseSceneDocument } from "./documentSchema"
 
 export const addScene = (
 	document: SceneDocument,
@@ -20,13 +22,59 @@ export const addScene = (
 		startMs,
 		durationMs: scene.durationMs,
 		enabled: scene.enabled,
-		trigger: "manual",
+		trigger: "time",
 	}
 	return {
 		...document,
 		updatedAt: new Date().toISOString(),
 		scenes: [...document.scenes, scene],
 		timeline: normalizeTimeline([...document.timeline, newEvent]),
+	}
+}
+
+export const duplicateScene = (
+	document: SceneDocument,
+	sceneId: string,
+	newId: string
+): SceneDocument => {
+	const scene = document.scenes.find((s) => s.id === sceneId)
+	if (!scene) return document
+	const srcEvent = document.timeline.find((e) => e.sceneId === sceneId)
+
+	// Copy artifacts with fresh ids, remapping any dependsOn references.
+	const artifacts = scene.artifacts ?? []
+	const idMap = new Map(artifacts.map((a, i) => [a.id, `art-${newId}-${i}`]))
+	const copiedArtifacts: SceneArtifact[] = artifacts.map((a, i) => ({
+		...a,
+		id: idMap.get(a.id) ?? `art-${newId}-${i}`,
+		dependsOn: a.dependsOn ? idMap.get(a.dependsOn) : undefined,
+	}))
+
+	const copy: MeetingScene = {
+		...scene,
+		id: newId,
+		title: `${scene.title} copy`,
+		artifacts: copiedArtifacts,
+	}
+
+	const ordered = sortTimeline(document.timeline)
+	const srcIndex = ordered.findIndex((e) => e.sceneId === sceneId)
+	const newEvent: SceneTimelineEvent = {
+		id: `event-${newId}`,
+		sceneId: newId,
+		startMs: 0,
+		durationMs: srcEvent?.durationMs ?? scene.durationMs,
+		enabled: srcEvent?.enabled ?? scene.enabled,
+		trigger: srcEvent?.trigger ?? "time",
+	}
+	const timeline = [...ordered]
+	timeline.splice(srcIndex < 0 ? timeline.length : srcIndex + 1, 0, newEvent)
+
+	return {
+		...document,
+		updatedAt: new Date().toISOString(),
+		scenes: [...document.scenes, copy],
+		timeline: normalizeTimeline(timeline),
 	}
 }
 
@@ -72,13 +120,10 @@ export const importDocument = (): Promise<SceneDocument | null> => {
 			const reader = new FileReader()
 			reader.onload = () => {
 				try {
-					const parsed = JSON.parse(reader.result as string) as SceneDocument
-					if (
-						Array.isArray(parsed.scenes) &&
-						Array.isArray(parsed.timeline) &&
-						parsed.scenes.length > 0
-					) {
-						resolve(parsed)
+					const parsed = JSON.parse(reader.result as string)
+					const imported = parseSceneDocument(parsed)
+					if (imported) {
+						resolve(imported)
 					} else {
 						window.alert("Invalid MeetingCanvas document format.")
 						resolve(null)
@@ -163,6 +208,13 @@ export const updateScene = (
 		scene.id === sceneId ? updater(scene) : scene
 	),
 })
+
+export const updateSceneData = (
+	document: SceneDocument,
+	sceneId: string,
+	data: SceneData
+): SceneDocument =>
+	updateScene(document, sceneId, (scene) => ({ ...scene, data }))
 
 export const addSceneArtifact = (
 	document: SceneDocument,
@@ -312,28 +364,3 @@ export const setSceneTrigger = (
 	eventId: string,
 	trigger: SceneTriggerType
 ) => updateTimelineEvent(document, eventId, { trigger })
-
-export const migrateScenesToDocument = (scenes: MeetingScene[]): SceneDocument => {
-	let cursor = 0
-	const timeline = scenes.map((scene) => {
-		const event = {
-			id: `event-${scene.id}`,
-			sceneId: scene.id,
-			startMs: cursor,
-			durationMs: scene.durationMs,
-			enabled: scene.enabled,
-			trigger: "manual" as const,
-		}
-		cursor += scene.durationMs
-		return event
-	})
-
-	return {
-		id: "migrated-meetingcanvas-document",
-		version: 1,
-		title: "MeetingCanvas Live Run",
-		updatedAt: new Date().toISOString(),
-		scenes,
-		timeline,
-	}
-}

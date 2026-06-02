@@ -1,23 +1,18 @@
-import { MeetingScene } from "../../types/meetingCanvas"
+import { useMeeting } from "../../context/MeetingContext"
 import { formatClock } from "../../utils/time"
 
-type ReviewPanelProps = {
-	activeIndex: number
-	activeScene: MeetingScene
-	completedRunTime: number
-	elapsedMs: number
-	lastAiMoment: string
-	scenes: MeetingScene[]
-}
+export function ReviewPanel() {
+	const {
+		activeIndex,
+		activeScene,
+		completedRunTime,
+		elapsedMs,
+		lastAiMoment,
+		enabledScenes: scenes,
+	} = useMeeting()
 
-export function ReviewPanel({
-	activeIndex,
-	activeScene,
-	completedRunTime,
-	elapsedMs,
-	lastAiMoment,
-	scenes,
-}: ReviewPanelProps) {
+	if (!activeScene) return null
+
 	const totalMs = scenes.reduce((sum, s) => sum + s.durationMs, 0)
 	const sessionTime = completedRunTime + elapsedMs
 	const remainingTime = Math.max(totalMs - sessionTime, 0)
@@ -45,8 +40,8 @@ export function ReviewPanel({
 					<strong>{formatClock(remainingTime)}</strong>
 				</div>
 				<div>
-					<span>Active kind</span>
-					<strong style={{ fontSize: 14 }}>{activeScene.kind}</strong>
+					<span>Active template</span>
+					<strong style={{ fontSize: 14 }}>{activeScene.template}</strong>
 				</div>
 			</div>
 

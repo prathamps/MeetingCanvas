@@ -1,5 +1,10 @@
 import { defaultMeetingScript } from "./defaultMeetingScript"
-import { MeetingScene, SceneDocument, SceneTimelineEvent } from "../types/meetingCanvas"
+import {
+	MeetingScene,
+	SceneDocument,
+	SceneTimelineEvent,
+	SCENE_DOCUMENT_VERSION,
+} from "../types/meetingCanvas"
 
 const createTimeline = (scenes: MeetingScene[]): SceneTimelineEvent[] => {
 	let cursor = 0
@@ -10,7 +15,9 @@ const createTimeline = (scenes: MeetingScene[]): SceneTimelineEvent[] => {
 			startMs: cursor,
 			durationMs: scene.durationMs,
 			enabled: scene.enabled,
-			trigger: "manual" as const,
+			// "time" so the Auto-advance toggle works out of the box; set a scene
+			// to "manual" in the timeline to make it a hold point.
+			trigger: "time" as const,
 		}
 		cursor += scene.durationMs
 		return event
@@ -19,7 +26,7 @@ const createTimeline = (scenes: MeetingScene[]): SceneTimelineEvent[] => {
 
 export const defaultSceneDocument: SceneDocument = {
 	id: "default-meetingcanvas-document",
-	version: 1,
+	version: SCENE_DOCUMENT_VERSION,
 	title: "MeetingCanvas Live Run",
 	updatedAt: new Date(0).toISOString(),
 	scenes: defaultMeetingScript,

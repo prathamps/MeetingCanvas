@@ -1,44 +1,9 @@
-import {
-	GestureState,
-	MeetingScene,
-	WorkspaceMode,
-} from "../../types/meetingCanvas"
+import { WorkspaceMode } from "../../types/meetingCanvas"
+import { parseTemplateData } from "../../scene-templates/schema"
+import { useMeeting } from "../../context/MeetingContext"
 import { formatClock } from "../../utils/time"
 import { LivePanel } from "./LivePanel"
 import { ReviewPanel } from "./ReviewPanel"
-
-type HostPanelProps = {
-	activeIndex: number
-	activeScene: MeetingScene
-	addMedia: (sceneId: string, url: string) => void
-	autoAdvance: boolean
-	cameraError: string
-	completedRunTime: number
-	elapsedMs: number
-	enabledScenes: MeetingScene[]
-	gestureEnabled: boolean
-	gestureState: GestureState
-	goNext: () => void
-	goPrevious: () => void
-	lastAiMoment: string
-	nextScene?: MeetingScene
-	overlayHidden: boolean
-	paused: boolean
-	remainingMs: number
-	removeMedia: (sceneId: string, mediaId: number) => void
-	runProgress: number
-	setActiveIndex: (index: number) => void
-	setAutoAdvance: (updater: (current: boolean) => boolean) => void
-	setGestureEnabled: (updater: (current: boolean) => boolean) => void
-	setOverlayHidden: (updater: (current: boolean) => boolean) => void
-	setPaused: (updater: (current: boolean) => boolean) => void
-	setSimulatedPrompt: (value: string) => void
-	setWorkspaceMode: (mode: WorkspaceMode) => void
-	simulateAiMoment: (prompt: string) => void
-	simulatedPrompt: string
-	totalRunTime: number
-	workspaceMode: WorkspaceMode
-}
 
 function ChecklistItem({ checked, label }: { checked: boolean; label: string }) {
 	return (
@@ -61,38 +26,32 @@ function ChecklistItem({ checked, label }: { checked: boolean; label: string }) 
 	)
 }
 
-export function HostPanel({
-	activeIndex,
-	activeScene,
-	addMedia,
-	autoAdvance,
-	cameraError,
-	completedRunTime,
-	elapsedMs,
-	enabledScenes,
-	gestureEnabled,
-	gestureState,
-	goNext,
-	goPrevious,
-	lastAiMoment,
-	nextScene,
-	overlayHidden,
-	paused,
-	remainingMs,
-	removeMedia,
-	runProgress,
-	setActiveIndex,
-	setAutoAdvance,
-	setGestureEnabled,
-	setOverlayHidden,
-	setPaused,
-	setSimulatedPrompt,
-	setWorkspaceMode,
-	simulateAiMoment,
-	simulatedPrompt,
-	totalRunTime,
-	workspaceMode,
-}: HostPanelProps) {
+export function HostPanel() {
+	const {
+		activeScene,
+		autoAdvance,
+		cameraError,
+		enabledScenes,
+		goNext,
+		goPrevious,
+		overlayHidden,
+		paused,
+		remainingMs,
+		revealNext,
+		revealPrev,
+		revealStep,
+		runProgress,
+		setActiveIndex,
+		setAutoAdvance,
+		setOverlayHidden,
+		setPaused,
+		setWorkspaceMode,
+		totalRunTime,
+		workspaceMode,
+	} = useMeeting()
+
+	if (!activeScene) return null
+
 	const activeSceneIndex =
 		enabledScenes.findIndex((s) => s.id === activeScene.id)
 
@@ -155,6 +114,17 @@ export function HostPanel({
 						{overlayHidden ? "Show overlay" : "Hide overlay"}
 					</button>
 				</div>
+				<div className="controls-grid reveal-controls">
+					<button onClick={revealPrev} title="Hide last revealed element (,)">
+						‹ Step
+					</button>
+					<button onClick={revealNext} title="Reveal next build-step element (.)">
+						Reveal ›
+					</button>
+					<span className="reveal-controls__count" title="Current build step">
+						{revealStep}
+					</span>
+				</div>
 				<label className="control-toggle">
 					<input
 						type="checkbox"
@@ -198,7 +168,9 @@ export function HostPanel({
 							/>
 							<ChecklistItem
 								checked={enabledScenes.some(
-									(s) => (s.media?.length ?? 0) > 0
+									(s) =>
+										s.template === "gallery" &&
+										parseTemplateData("gallery", s.data).items.length > 0
 								)}
 								label="Media assets loaded"
 							/>
@@ -231,6 +203,8 @@ export function HostPanel({
 									["O", "Overlay"],
 									["A", "Auto"],
 									["G", "Gesture"],
+									[".", "Reveal"],
+									[",", "Hide step"],
 									["⌘Z", "Undo"],
 									["⌘⇧Z", "Redo"],
 								].map(([key, label]) => (
@@ -244,32 +218,9 @@ export function HostPanel({
 					</div>
 				)}
 
-				{workspaceMode === "live" && (
-					<LivePanel
-						activeScene={activeScene}
-						addMedia={addMedia}
-						gestureEnabled={gestureEnabled}
-						gestureState={gestureState}
-						lastAiMoment={lastAiMoment}
-						nextScene={nextScene}
-						removeMedia={removeMedia}
-						setGestureEnabled={setGestureEnabled}
-						setSimulatedPrompt={setSimulatedPrompt}
-						simulateAiMoment={simulateAiMoment}
-						simulatedPrompt={simulatedPrompt}
-					/>
-				)}
+				{workspaceMode === "live" && <LivePanel />}
 
-				{workspaceMode === "review" && (
-					<ReviewPanel
-						activeIndex={activeIndex}
-						activeScene={activeScene}
-						completedRunTime={completedRunTime}
-						elapsedMs={elapsedMs}
-						lastAiMoment={lastAiMoment}
-						scenes={enabledScenes}
-					/>
-				)}
+				{workspaceMode === "review" && <ReviewPanel />}
 			</div>
 		</aside>
 	)

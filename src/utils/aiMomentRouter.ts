@@ -1,13 +1,15 @@
-import { MeetingScene, SceneKind } from "../types/meetingCanvas"
+import { MeetingScene, SceneTemplateId } from "../types/meetingCanvas"
 
-const routingRules: Array<{ pattern: RegExp; targetKind: SceneKind }> = [
-	{ pattern: /(decision|action|owner|next step|follow up)/, targetKind: "closing" },
-	{ pattern: /(date|timeline|roadmap|history|sequence)/, targetKind: "timeline" },
-	{ pattern: /(person|people|stakeholder|dependency|network)/, targetKind: "network" },
-	{ pattern: /(image|video|example|media|reference|show)/, targetKind: "media" },
-	{ pattern: /(join|welcome|presence|start|room)/, targetKind: "presence" },
-	{ pattern: /(idea|concept|theme|thesis|metaphor|butterfly|frame)/, targetKind: "concept" },
-	{ pattern: /(profile|speaker|spotlight|team|community|recognition|introduce)/, targetKind: "profile" },
+const routingRules: Array<{ pattern: RegExp; target: SceneTemplateId }> = [
+	{ pattern: /(decision|action|owner|next step|follow up)/, target: "decision" },
+	{ pattern: /(agenda|outline|plan|sections)/, target: "agenda" },
+	{ pattern: /(date|timeline|roadmap|history|sequence|milestone)/, target: "timeline" },
+	{ pattern: /(person|people|stakeholder|dependency|network|connect)/, target: "network" },
+	{ pattern: /(image|video|example|media|reference|show|gallery)/, target: "gallery" },
+	{ pattern: /(join|welcome|presence|start|room|attendee)/, target: "presence" },
+	{ pattern: /(quote|said|line)/, target: "quote" },
+	{ pattern: /(profile|speaker|spotlight|team|community|recognition|introduce)/, target: "profile" },
+	{ pattern: /(idea|concept|theme|thesis|metaphor|title|headline|frame)/, target: "title" },
 ]
 
 export function routeAiMoment(prompt: string, scenes: MeetingScene[]) {
@@ -16,19 +18,20 @@ export function routeAiMoment(prompt: string, scenes: MeetingScene[]) {
 
 	if (!rule) {
 		return {
-			message: "No scene matched. Try: decision, timeline, people, show example, idea, or spotlight.",
+			message:
+				"No scene matched. Try: decision, agenda, timeline, people, show example, quote, or spotlight.",
 		}
 	}
 
-	const scene = scenes.find((item) => item.kind === rule.targetKind)
+	const scene = scenes.find((item) => item.template === rule.target)
 	if (!scene) {
 		return {
-			message: `No enabled scene exists for ${rule.targetKind}.`,
+			message: `No enabled ${rule.target} scene to route to.`,
 		}
 	}
 
 	return {
 		scene,
-		message: `Simulated AI routed to ${scene.title}`,
+		message: `Suggested → ${scene.title}`,
 	}
 }

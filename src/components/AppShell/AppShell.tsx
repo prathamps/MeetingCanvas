@@ -1,4 +1,6 @@
 import { AppPage } from "../../types/meetingCanvas"
+import { OutputLauncher } from "../OutputWindow/OutputLauncher"
+import { ThemeSwitcher } from "../ThemeSwitcher/ThemeSwitcher"
 
 type AppShellProps = {
 	currentPage: AppPage
@@ -41,6 +43,14 @@ export function AppShell({
 						Creator
 					</button>
 				</nav>
+
+				<div className="app-shell__sep" />
+
+				<ThemeSwitcher />
+
+				<div className="app-shell__sep" />
+
+				<OutputLauncher />
 
 				<div className="app-shell__sep" />
 

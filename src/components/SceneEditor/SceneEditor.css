@@ -74,6 +74,11 @@
   letter-spacing: 0;
 }
 
+.scene-editor__template {
+  padding: 12px 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
 .artifact-layers {
   min-height: 0;
   overflow-y: auto;

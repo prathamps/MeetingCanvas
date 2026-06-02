@@ -1,0 +1,87 @@
+.tmpl-stat {
+	align-items: center;
+	justify-content: center;
+}
+
+.tmpl-stat__inner {
+	display: flex;
+	flex-direction: column;
+	gap: 56px;
+	width: 100%;
+	max-width: 1640px;
+	align-items: center;
+}
+
+.tmpl-stat__heading {
+	margin: 0;
+	font-size: clamp(28px, 4vw, 60px);
+	font-weight: 700;
+	line-height: 1.06;
+	letter-spacing: -0.02em;
+	color: #f7f9fc;
+	text-align: center;
+	text-wrap: balance;
+}
+
+.tmpl-stat__grid {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: stretch;
+	gap: clamp(20px, 2.4vw, 44px);
+	width: 100%;
+}
+
+.tmpl-stat__card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	flex: 1 1 320px;
+	max-width: 460px;
+	min-width: 260px;
+	padding: clamp(28px, 3vw, 48px);
+	border-radius: 22px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	background: rgba(255, 255, 255, 0.035);
+	box-shadow: 0 24px 60px -40px rgba(0, 0, 0, 0.7);
+}
+
+.tmpl-stat__rule {
+	display: block;
+	width: 64px;
+	height: 5px;
+	border-radius: 999px;
+	background: var(--accent);
+	margin-bottom: 6px;
+}
+
+.tmpl-stat__value {
+	font-size: clamp(56px, 9vw, 132px);
+	font-weight: 800;
+	line-height: 0.95;
+	letter-spacing: -0.04em;
+	color: var(--accent);
+	font-variant-numeric: tabular-nums;
+}
+
+.tmpl-stat__label {
+	font-size: clamp(18px, 2.2vw, 32px);
+	font-weight: 600;
+	line-height: 1.15;
+	color: #eef2f8;
+}
+
+.tmpl-stat__caption {
+	font-size: clamp(13px, 1.4vw, 19px);
+	font-weight: 400;
+	line-height: 1.4;
+	color: rgba(226, 232, 240, 0.62);
+}
+
+.tmpl-stat__empty {
+	margin: 0;
+	font-size: clamp(15px, 1.6vw, 20px);
+	color: rgba(226, 232, 240, 0.5);
+	text-align: center;
+}
