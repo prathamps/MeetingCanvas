@@ -1,0 +1,111 @@
+.tmpl-decision {
+	align-items: center;
+	justify-content: center;
+}
+
+.tmpl-decision__inner {
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+	max-width: 1000px;
+	width: 100%;
+}
+
+.tmpl-decision__eyebrow {
+	font-size: clamp(12px, 1.4vw, 16px);
+	font-weight: 700;
+	letter-spacing: 0.24em;
+	text-transform: uppercase;
+	color: var(--accent);
+}
+
+.tmpl-decision__headline {
+	margin: 0;
+	font-size: clamp(32px, 5vw, 72px);
+	font-weight: 700;
+	line-height: 1.08;
+	letter-spacing: -0.02em;
+	color: #f7f9fc;
+	text-wrap: balance;
+}
+
+.tmpl-decision__options {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.tmpl-decision__option {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 16px;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	font-size: clamp(13px, 1.6vw, 20px);
+	color: rgba(226, 232, 240, 0.6);
+	background: rgba(255, 255, 255, 0.03);
+}
+
+.tmpl-decision__option.is-chosen {
+	color: #0c0f0a;
+	background: var(--accent);
+	border-color: var(--accent);
+	font-weight: 600;
+}
+
+.tmpl-decision__tick {
+	font-weight: 700;
+}
+
+.tmpl-decision__option:not(.is-chosen) .tmpl-decision__tick {
+	display: none;
+}
+
+.tmpl-decision__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 36px;
+	margin-top: 8px;
+	padding-top: 22px;
+	border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tmpl-decision__meta-cell {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.tmpl-decision__meta-label {
+	font-size: clamp(10px, 1.1vw, 13px);
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--text-muted, #52555e);
+}
+
+.tmpl-decision__meta-value {
+	font-size: clamp(16px, 2vw, 26px);
+	font-weight: 600;
+	color: #eef2f8;
+}
+
+/* Editor-only control */
+.tmpl-decision__chosen {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 11px;
+	color: var(--text-dim);
+	align-self: flex-end;
+	padding-bottom: 6px;
+	white-space: nowrap;
+}
+
+.tmpl-decision__chosen input {
+	accent-color: var(--accent);
+}

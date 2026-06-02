@@ -1,0 +1,62 @@
+.tmpl-quote {
+	align-items: center;
+	justify-content: center;
+}
+
+.tmpl-quote__inner {
+	position: relative;
+	margin: 0;
+	max-width: 80%;
+	display: flex;
+	flex-direction: column;
+	gap: 26px;
+}
+
+.tmpl-quote__mark {
+	position: absolute;
+	top: -0.42em;
+	left: -0.12em;
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: clamp(140px, 20vw, 280px);
+	line-height: 1;
+	color: var(--accent);
+	opacity: 0.22;
+	pointer-events: none;
+}
+
+.tmpl-quote__text {
+	position: relative;
+	margin: 0;
+	font-size: clamp(26px, 4.4vw, 60px);
+	line-height: 1.22;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	color: #f4f7fb;
+	text-wrap: balance;
+}
+
+.tmpl-quote__cite {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+	padding-left: 4px;
+}
+
+.tmpl-quote__cite::before {
+	content: "";
+	width: 28px;
+	height: 2px;
+	background: var(--accent);
+	align-self: center;
+}
+
+.tmpl-quote__name {
+	font-size: clamp(15px, 1.8vw, 24px);
+	font-weight: 600;
+	color: #e8edf4;
+}
+
+.tmpl-quote__role {
+	font-size: clamp(13px, 1.5vw, 19px);
+	color: rgba(226, 232, 240, 0.62);
+}

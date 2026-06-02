@@ -1,0 +1,130 @@
+.artifact-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 7;
+	pointer-events: none;
+}
+
+.artifact {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+	backdrop-filter: blur(12px);
+}
+
+.artifact span {
+	width: 100%;
+	padding: 8px 12px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: clamp(10px, 1vw, 18px);
+	font-weight: 850;
+	letter-spacing: 0;
+	text-align: center;
+}
+
+.artifact--lower-third {
+	justify-content: flex-start;
+}
+
+.artifact--lower-third span {
+	text-align: left;
+}
+
+.artifact--badge span {
+	font-size: clamp(9px, 0.78vw, 14px);
+	text-transform: uppercase;
+}
+
+.artifact--callout span {
+	white-space: normal;
+	line-height: 1.2;
+}
+
+.artifact--image {
+	background: transparent;
+}
+
+.artifact--image img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+/* Bare elements: no chrome box around them — in the live overlay AND the
+   Creator's canvas editor preview, so the two stay WYSIWYG. */
+.artifact--divider,
+.artifact--progress,
+.artifact--icon,
+.artifact--arrow,
+.editable-artifact__preview--divider,
+.editable-artifact__preview--progress,
+.editable-artifact__preview--icon,
+.editable-artifact__preview--arrow {
+	border: none;
+	box-shadow: none;
+	backdrop-filter: none;
+	overflow: visible;
+}
+
+.artifact-arrow {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.3));
+}
+
+.artifact .artifact-icon,
+.editable-artifact__preview .artifact-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	font-size: clamp(20px, 6vw, 120px);
+	line-height: 1;
+	white-space: normal;
+	filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.35));
+}
+
+.artifact-progress {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 7px;
+	width: 100%;
+	height: 100%;
+}
+
+.artifact .artifact-progress__label,
+.editable-artifact__preview .artifact-progress__label {
+	width: auto;
+	padding: 0;
+	font-size: clamp(9px, 0.9vw, 16px);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.artifact-progress__track {
+	width: 100%;
+	height: clamp(6px, 26%, 18px);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.18);
+	overflow: hidden;
+}
+
+.artifact-progress__fill {
+	height: 100%;
+	border-radius: 999px;
+	transition: width 300ms ease;
+}

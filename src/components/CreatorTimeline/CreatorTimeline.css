@@ -1,0 +1,367 @@
+.creator-timeline {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+
+.creator-timeline__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-header);
+  flex-shrink: 0;
+}
+
+.creator-timeline__header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.creator-timeline__title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.creator-timeline__total {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.creator-timeline__header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.creator-timeline__event-count {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.creator-timeline__cursor {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-accent);
+}
+
+/* ── Body: labels + track ────────────────────────────────────── */
+
+.creator-timeline__body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  flex: 1;
+  overflow: hidden;
+}
+
+.creator-timeline__rail-labels {
+  display: flex;
+  flex-direction: column;
+  padding-top: 39px; /* 24px ruler + ~15px to center of scene row */
+  padding-left: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  border-right: 1px solid var(--border);
+  line-height: 1;
+}
+
+.creator-timeline__rail-labels span + span {
+  margin-top: 16px; /* space between Scenes and Triggers labels */
+}
+
+/* ── Track area ──────────────────────────────────────────────── */
+
+.creator-timeline__track {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(77, 144, 240, 0.07) 1px, transparent 1px) 0 0 /
+      8.333% 100%,
+    var(--bg);
+}
+
+.creator-timeline__track.is-reordering {
+  cursor: grabbing;
+}
+
+/* ── Ruler ───────────────────────────────────────────────────── */
+
+.creator-timeline__ruler {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+  z-index: 2;
+  cursor: pointer;
+  user-select: none;
+}
+
+.creator-timeline__ruler:hover {
+  background: rgba(77, 144, 240, 0.04);
+}
+
+.creator-timeline__ruler span {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--mono);
+  pointer-events: none;
+}
+
+/* ── Blue playhead (selected scene start) ────────────────────── */
+
+.creator-timeline__playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-hi);
+  z-index: 4;
+  pointer-events: none;
+  transform: translateX(-1px);
+}
+
+.creator-timeline__playhead::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -5px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid var(--border-hi);
+}
+
+/* ── Green live cursor (current playback position) ───────────── */
+
+.creator-timeline__cursor-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--green);
+  z-index: 6;
+  pointer-events: none;
+  transform: translateX(-0.5px);
+}
+
+.creator-timeline__cursor-line::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -4px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--green);
+}
+
+/* ── Drop indicator ──────────────────────────────────────────── */
+
+.creator-timeline__drop-indicator {
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  z-index: 20;
+  pointer-events: none;
+  border-radius: 1px;
+  transform: translateX(-1px);
+  box-shadow: 0 0 8px rgba(77, 144, 240, 0.6);
+}
+
+/* ── Scene blocks ────────────────────────────────────────────── */
+
+.creator-timeline__block {
+  position: absolute;
+  top: 28px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(77, 144, 240, 0.35);
+  border-radius: 4px;
+  background: rgba(30, 58, 92, 0.8);
+  color: var(--text);
+  padding: 0 26px 0 11px; /* right: space for resize handle */
+  cursor: grab;
+  user-select: none;
+  transition: border-color 100ms, background 100ms, box-shadow 100ms;
+  z-index: 3;
+}
+
+/* Kind color accent — left edge strip via CSS var */
+.creator-timeline__block::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--kind-color, #4d90f0);
+  border-radius: 3px 0 0 3px;
+  flex-shrink: 0;
+}
+
+.creator-timeline__block:hover:not(.dragging) {
+  background: rgba(36, 69, 110, 0.9);
+  border-color: rgba(107, 157, 218, 0.6);
+}
+
+.creator-timeline__block.active {
+  border-color: var(--text-accent);
+  background: rgba(30, 63, 112, 0.9);
+  box-shadow:
+    0 0 0 1px var(--bg-header),
+    0 0 0 2px var(--accent);
+}
+
+.creator-timeline__block.disabled {
+  opacity: 0.35;
+  filter: grayscale(0.5);
+}
+
+.creator-timeline__block.dragging {
+  cursor: grabbing;
+  opacity: 0.88;
+  z-index: 10;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  border-color: var(--accent-hover);
+  background: rgba(36, 58, 94, 0.95);
+}
+
+.creator-timeline__block-dur {
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 700;
+  font-family: var(--mono);
+  letter-spacing: 0.2px;
+  flex-shrink: 0;
+}
+
+.creator-timeline__block-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  flex: 1;
+}
+
+/* ── Resize handle ───────────────────────────────────────────── */
+
+.creator-timeline__resize-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.08) 0%, transparent 100%);
+  border-radius: 0 3px 3px 0;
+  transition: background 100ms;
+}
+
+.creator-timeline__resize-handle::after {
+  content: "";
+  width: 2px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 1px;
+  transition: background 100ms;
+}
+
+.creator-timeline__resize-handle:hover {
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.18) 0%, transparent 100%);
+}
+
+.creator-timeline__resize-handle:hover::after {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* ── Trigger chips ───────────────────────────────────────────── */
+
+.creator-timeline__trigger-chip {
+  position: absolute;
+  top: 70px;
+  height: 16px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  padding-left: 4px;
+}
+
+.creator-timeline__trigger-chip button {
+  pointer-events: auto;
+  cursor: pointer;
+  appearance: none;
+  transition: filter 0.12s ease;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: rgba(255, 255, 255, 0.4);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.creator-timeline__trigger-chip button[data-trigger="time"] {
+  color: #f0c060;
+  border-color: rgba(240, 192, 96, 0.25);
+  background: rgba(240, 192, 96, 0.07);
+}
+
+.creator-timeline__trigger-chip button[data-trigger="gesture"] {
+  color: #5ed8ae;
+  border-color: rgba(94, 216, 174, 0.25);
+  background: rgba(94, 216, 174, 0.07);
+}
+
+.creator-timeline__trigger-chip button[data-trigger="ai"] {
+  color: #c4a4ff;
+  border-color: rgba(196, 164, 255, 0.25);
+  background: rgba(196, 164, 255, 0.07);
+}
+
+.creator-timeline__trigger-chip button:hover {
+  filter: brightness(1.5);
+}

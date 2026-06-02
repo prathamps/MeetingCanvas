@@ -1,0 +1,63 @@
+/* The OBS-captured surface. App.css is intentionally NOT loaded here, so the
+   few stage rules the templates rely on are declared locally. */
+
+html,
+body,
+#root {
+	margin: 0;
+	height: 100%;
+	background: #000;
+}
+
+.output-root {
+	position: fixed;
+	inset: 0;
+	overflow: hidden;
+	background: #04050a;
+}
+
+.output-stage {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform-origin: center center;
+	background: #0b0d12;
+	overflow: hidden;
+}
+
+/* Scene layer fills the fixed stage (no operator-window layout constraint). */
+.output-stage .scene-layer {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.output-idle {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 18px;
+	color: rgba(226, 232, 240, 0.4);
+}
+
+.output-idle__mark {
+	display: grid;
+	place-items: center;
+	width: 120px;
+	height: 120px;
+	border-radius: 28px;
+	font-size: 52px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	color: #0b0d12;
+	background: linear-gradient(150deg, #7ad8bd, #4d90f0);
+}
+
+.output-idle__hint {
+	font-size: 22px;
+	letter-spacing: 0.02em;
+}

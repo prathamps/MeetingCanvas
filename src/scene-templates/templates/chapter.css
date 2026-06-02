@@ -1,0 +1,56 @@
+.tmpl-chapter {
+	align-items: center;
+	justify-content: center;
+}
+
+.tmpl-chapter__inner {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: clamp(12px, 2.4vw, 36px);
+	max-width: 1200px;
+	width: 100%;
+}
+
+.tmpl-chapter__number {
+	display: block;
+	font-size: clamp(120px, 26vw, 380px);
+	font-weight: 800;
+	line-height: 0.82;
+	letter-spacing: -0.04em;
+	color: var(--accent);
+	text-shadow: 0 0 80px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.tmpl-chapter__text {
+	display: flex;
+	flex-direction: column;
+	gap: clamp(14px, 1.8vw, 26px);
+}
+
+.tmpl-chapter__rule {
+	width: clamp(80px, 12vw, 160px);
+	height: 5px;
+	border-radius: 999px;
+	background: var(--accent);
+	box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.tmpl-chapter__title {
+	margin: 0;
+	font-size: clamp(44px, 7vw, 110px);
+	font-weight: 700;
+	line-height: 1.02;
+	letter-spacing: -0.025em;
+	color: #f7f9fc;
+	text-wrap: balance;
+}
+
+.tmpl-chapter__subtitle {
+	margin: 0;
+	font-size: clamp(18px, 2.3vw, 34px);
+	line-height: 1.4;
+	font-weight: 500;
+	color: rgba(226, 232, 240, 0.78);
+	max-width: 48ch;
+}

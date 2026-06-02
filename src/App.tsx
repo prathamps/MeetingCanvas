@@ -1,179 +1,203 @@
-import { useEffect, useState } from "react"
-import ImageCarousel, {
-	ImageType,
-} from "./components/ImageCarousel/ImageCarousel"
-import "./App.css"
+import { useEffect, useRef, useState } from "react"
 import Webcam from "react-webcam"
-import { motion } from "framer-motion"
 
-import Timeline from "./components/Timeline/Timeline"
-import VideoCarousel, {
-	MediaType,
-} from "./components/VideoCarousel/VideoCarousel"
-import NetworkDots from "./components/NetworkDots/NetworkDots"
-import NetworkGraph from "./components/NetworkGraph/NetworkGraph"
-import Butterfly from "./components/Butterfly/Butterfly"
-import Saahaya from "./components/Saahaya/Saahaya"
-import Toastmasters from "./components/Toastmasters/Toastmasters"
-import Personalities from "./components/Personalities/Personalities"
+import "./App.css"
+import { AppShell } from "./components/AppShell/AppShell"
+import { CreatorPage } from "./components/CreatorPage/CreatorPage"
+import { HostPanel } from "./components/HostPanel/HostPanel"
+import { MeetingStage } from "./components/MeetingStage/MeetingStage"
+import { PanelDragger } from "./components/PanelDragger/PanelDragger"
+import { useGestureControls } from "./hooks/useGestureControls"
+import { useMeetingRun } from "./hooks/useMeetingRun"
+import { useOutputBroadcast } from "./hooks/useOutputBroadcast"
+import { MeetingProvider } from "./context/MeetingContext"
+import { AppPage } from "./types/meetingCanvas"
+
+const MIN_HOST_WIDTH = 280
+const MAX_HOST_WIDTH = 520
 
 export default function App() {
-	const [images, setImages] = useState<ImageType[]>()
-	const [media, setMedia] = useState<MediaType[]>([])
-	const [initialMedia, setInitialMedia] = useState<MediaType[]>([])
+	const webcamRef = useRef<Webcam>(null)
+	const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
+	const [cameraError, setCameraError] = useState("")
+	const [currentPage, setCurrentPage] = useState<AppPage>("live")
+	const [hostPanelWidth, setHostPanelWidth] = useState(360)
+	const run = useMeetingRun()
 
-	const [networkDots, setNetworkDots] = useState(false)
-	const [butterfly, setButterfly] = useState(false)
-	const [timeline, setTimeline] = useState(false)
-	const [initialVideoCarousel, setInitialVideoCarousel] = useState(false)
-	const [personalities, setPersonalities] = useState(false)
-	const [imageCarousel, setImageCarousel] = useState(false)
-	const [videoCarousel, setVideoCarousel] = useState(false)
-	const [networkGraph, setNetworkGraph] = useState(false)
-	const [saahaya, setSaahaya] = useState(false)
-	const [toastmasters, setToastmasters] = useState(false)
+	const gestureState = useGestureControls({
+		enabled: run.gestureEnabled,
+		videoElement,
+		onGesture: run.handleGesture,
+	})
+
+	// Mirror the active scene to a popped-out /output window for OBS capture.
+	useOutputBroadcast({
+		scene: run.activeScene ?? null,
+		overlayHidden: run.overlayHidden,
+		mediaNavigation: run.mediaNavigation,
+		elapsedMs: run.elapsedMs,
+		revealStep: run.revealStep,
+	})
+
+	const runRef = useRef(run)
+	runRef.current = run
 
 	useEffect(() => {
-		setImages([
-			{ id: 0, url: "/image/1.png", type: "image" },
-			{ id: 1, url: "/image/2.png", type: "image" },
-			{ id: 2, url: "/image/2.png", type: "image" },
-			{ id: 3, url: "/image/4.png", type: "image" },
-			{ id: 4, url: "/image/5.png", type: "image" },
-			{ id: 5, url: "/image/6.png", type: "image" },
-			{ id: 6, url: "/image/7.png", type: "image" },
-			{ id: 7, url: "/image/8.png", type: "image" },
-			{ id: 8, url: "/image/9.png", type: "image" },
+		const handleKey = (e: KeyboardEvent) => {
+			const tag = (e.target as HTMLElement).tagName
+			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return
 
-			// { id: 4, url: "/image1/4.png", type: "image", thumbnail: "" },
-			// { id: 5, url: "/image1/5.png", type: "image", thumbnail: "" },
-			// { id: 2, url: "/video/3.mp4", type: "video" },
-		])
-		setInitialMedia([
-			{ id: 3, url: "/image1/3.png", type: "image", thumbnail: "" },
-			{ id: 1, url: "/image1/1.png", type: "image", thumbnail: "" },
-			{ id: 2, url: "/image1/2.png", type: "image", thumbnail: "" },
+			const r = runRef.current
 
-			// { id: 4, url: "/image1/4.png", type: "image", thumbnail: "" },
-			// { id: 5, url: "/image1/5.png", type: "image", thumbnail: "" },
-			// { id: 2, url: "/video/3.mp4", type: "video" },
-		])
-		setMedia([
-			{ id: 0, url: "/video/1.jpg", type: "image", thumbnail: "" },
-			{ id: 1, url: "/video/2.jpg", type: "image", thumbnail: "" },
-			// { id: 2, url: "/video/3.mp4", type: "video" },
-		])
+			// Undo: Ctrl+Z / Cmd+Z
+			if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === "z") {
+				e.preventDefault()
+				r.undo()
+				return
+			}
+			// Redo: Ctrl+Shift+Z / Cmd+Shift+Z or Ctrl+Y
+			if (
+				((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "z") ||
+				((e.ctrlKey || e.metaKey) && e.key === "y")
+			) {
+				e.preventDefault()
+				r.redo()
+				return
+			}
 
-		setTimeout(() => {
-			setNetworkDots(true)
-		}, 4000)
+			switch (e.key) {
+				case " ":
+					e.preventDefault()
+					r.setPaused((p) => !p)
+					break
+				case "ArrowRight":
+				case "]":
+					e.preventDefault()
+					r.goNext()
+					break
+				case "ArrowLeft":
+				case "[":
+					e.preventDefault()
+					r.goPrevious()
+					break
+				case "v":
+				case "V":
+					r.setViewerMode((v) => !v)
+					break
+				case "o":
+				case "O":
+					r.setOverlayHidden((o) => !o)
+					break
+				case "a":
+				case "A":
+					r.setAutoAdvance((a) => !a)
+					break
+				case "g":
+				case "G":
+					r.setGestureEnabled((g) => !g)
+					break
+				case ".":
+				case ">":
+				case "ArrowDown":
+					e.preventDefault()
+					r.revealNext()
+					break
+				case ",":
+				case "<":
+				case "ArrowUp":
+					e.preventDefault()
+					r.revealPrev()
+					break
+			}
+		}
 
-		setTimeout(() => {
-			setNetworkDots(false)
-			setButterfly(true)
-		}, 53000)
-
-		setTimeout(() => {
-			setButterfly(false)
-			setTimeline(true)
-		}, 123000)
-		setTimeout(() => {
-			setTimeline(false)
-		}, 130000)
-		setTimeout(() => {
-			setTimeline(false)
-			setInitialVideoCarousel(true)
-		}, 130000) //130000
-		setTimeout(() => {
-			setInitialVideoCarousel(false)
-		}, 145000)
-		setTimeout(() => {
-			setPersonalities(true)
-		}, 203000)
-
-		setTimeout(() => {
-			setPersonalities(false)
-			setImageCarousel(true)
-		}, 2000) //230000
-		setTimeout(() => {
-			setImageCarousel(false)
-		}, 250000)
-		setTimeout(() => {
-			setImageCarousel(false)
-			setVideoCarousel(true)
-		}, 255000)
-
-		setTimeout(() => {
-			setVideoCarousel(false)
-			setNetworkGraph(true)
-		}, 400000)
-
-		setTimeout(() => {
-			setNetworkGraph(false)
-			setSaahaya(true)
-		}, 430000)
-
-		setTimeout(() => {
-			setSaahaya(false)
-			setToastmasters(true)
-		}, 530000)
-
-		setTimeout(() => {
-			setToastmasters(false)
-		}, 545000)
+		window.addEventListener("keydown", handleKey)
+		return () => window.removeEventListener("keydown", handleKey)
 	}, [])
 
+	const handleCameraReady = () => {
+		setCameraError("")
+		setVideoElement(webcamRef.current?.video ?? null)
+	}
+
+	if (!run.activeScene) {
+		return (
+			<div className="empty-state">
+				<p>No scenes are enabled.</p>
+				<button onClick={run.resetScript}>Restore default script</button>
+			</div>
+		)
+	}
+
 	return (
-		<div className="">
-			<Webcam mirrored={true} width={1280} height={720} />
-			{networkDots ? <NetworkDots /> : ""}
+		<AppShell
+			currentPage={currentPage}
+			onSelectPage={setCurrentPage}
+			saveStatus={run.saveStatus}
+		>
+			<MeetingProvider value={{ ...run, gestureState, cameraError }}>
+			{currentPage === "creator" ? (
+				<CreatorPage
+					activeScene={run.activeScene}
+					addNewScene={run.addNewScene}
+					cameraError={cameraError}
+					document={run.sceneDocument}
+					duplicateScene={run.duplicateScene}
+					jumpToTimelineEvent={run.jumpToTimelineEvent}
+					mediaNavigation={run.mediaNavigation}
+					onCameraReady={handleCameraReady}
+					onCameraError={setCameraError}
+					removeScene={run.removeExistingScene}
+					resetScript={run.resetScript}
+					sceneProgress={run.sceneProgress}
+					selectScene={run.selectScene}
+					setViewerMode={run.setViewerMode}
+					updateDocument={run.updateDocument}
+					webcamRef={webcamRef}
+				/>
+			) : (
+				<div className="meeting-canvas">
+					<div className="meeting-canvas__stage">
+						<MeetingStage
+							activeScene={run.activeScene}
+							autoAdvance={run.autoAdvance}
+							cameraError={cameraError}
+							mediaNavigation={run.mediaNavigation}
+							overlayHidden={run.overlayHidden}
+							paused={run.paused}
+							remainingMs={run.remainingMs}
+							sceneProgress={run.sceneProgress}
+							setViewerMode={run.setViewerMode}
+							viewerMode={run.viewerMode}
+							webcamRef={webcamRef}
+							onCameraReady={handleCameraReady}
+							onCameraError={setCameraError}
+							elapsedMs={run.elapsedMs}
+							revealStep={run.revealStep}
+						/>
+					</div>
 
-			{butterfly ? <Butterfly /> : ""}
-			{timeline ? (
-				<div className="timeline">
-					<Timeline />
+					{!run.viewerMode && (
+						<>
+							<PanelDragger
+								direction="vertical"
+								onResize={(delta) =>
+									setHostPanelWidth((w) =>
+										Math.max(MIN_HOST_WIDTH, Math.min(MAX_HOST_WIDTH, w - delta))
+									)
+								}
+							/>
+							<div
+								className="meeting-canvas__host"
+								style={{ width: hostPanelWidth }}
+							>
+								<HostPanel />
+							</div>
+						</>
+					)}
 				</div>
-			) : (
-				""
 			)}
-			{initialVideoCarousel ? (
-				<motion.div
-					animate={{ top: ["14%", "3%"], right: ["30%", "12%"] }}
-					transition={{ duration: 2, delay: 5 }}
-					className="ar-carousal"
-				>
-					<VideoCarousel media={initialMedia} />
-				</motion.div>
-			) : (
-				""
-			)}
-
-			{/* <motion.div
-				animate={{ top: ["14%", "3%"], right: ["30%", "12%"] }}
-				transition={{ duration: 2, delay: 5 }}
-				className="ar-carousal"
-			>
-				<ImageCarousel images={images} test={imageCarousel} />
-			</motion.div> */}
-
-			{personalities ? <Personalities /> : ""}
-			{imageCarousel ? (
-				<motion.div
-					animate={{ top: ["14%", "3%"], right: ["30%", "12%"] }}
-					transition={{ duration: 2, delay: 5 }}
-					className="ar-carousal"
-				>
-					<ImageCarousel images={images} test={imageCarousel} />
-				</motion.div>
-			) : (
-				""
-			)}
-
-			{videoCarousel ? <VideoCarousel media={media} /> : ""}
-
-			{networkGraph ? <NetworkGraph /> : ""}
-			{saahaya ? <Saahaya /> : ""}
-			{toastmasters ? <Toastmasters /> : ""}
-		</div>
+			</MeetingProvider>
+		</AppShell>
 	)
 }

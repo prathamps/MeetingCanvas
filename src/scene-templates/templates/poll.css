@@ -1,0 +1,123 @@
+.tmpl-poll {
+	align-items: center;
+	justify-content: center;
+}
+
+.tmpl-poll__inner {
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+	max-width: 1100px;
+	width: 100%;
+}
+
+.tmpl-poll__eyebrow {
+	font-size: clamp(12px, 1.4vw, 16px);
+	font-weight: 700;
+	letter-spacing: 0.24em;
+	text-transform: uppercase;
+	color: var(--accent);
+}
+
+.tmpl-poll__question {
+	margin: 0;
+	font-size: clamp(30px, 4.6vw, 64px);
+	font-weight: 700;
+	line-height: 1.08;
+	letter-spacing: -0.02em;
+	color: #f7f9fc;
+	text-wrap: balance;
+}
+
+.tmpl-poll__bars {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+}
+
+.tmpl-poll__row {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.tmpl-poll__row-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 24px;
+}
+
+.tmpl-poll__label {
+	font-size: clamp(18px, 2.2vw, 32px);
+	font-weight: 600;
+	color: #eef2f8;
+}
+
+.tmpl-poll__row.is-leading .tmpl-poll__label {
+	color: #ffffff;
+}
+
+.tmpl-poll__values {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 14px;
+	white-space: nowrap;
+}
+
+.tmpl-poll__percent {
+	font-size: clamp(20px, 2.4vw, 34px);
+	font-weight: 700;
+	color: rgba(226, 232, 240, 0.6);
+	font-variant-numeric: tabular-nums;
+}
+
+.tmpl-poll__row.is-leading .tmpl-poll__percent {
+	color: var(--accent);
+}
+
+.tmpl-poll__count {
+	font-size: clamp(13px, 1.4vw, 18px);
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	color: var(--text-muted, #52555e);
+	font-variant-numeric: tabular-nums;
+}
+
+.tmpl-poll__count::after {
+	content: " votes";
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	font-size: 0.7em;
+}
+
+.tmpl-poll__track {
+	position: relative;
+	width: 100%;
+	height: clamp(18px, 2.4vw, 34px);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.06);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	overflow: hidden;
+}
+
+.tmpl-poll__fill {
+	height: 100%;
+	min-width: 2px;
+	border-radius: 999px;
+	background: rgba(226, 232, 240, 0.22);
+}
+
+.tmpl-poll__row.is-leading .tmpl-poll__fill {
+	background: var(--accent);
+	box-shadow: 0 0 32px -6px var(--accent);
+}
+
+.tmpl-poll__empty {
+	margin: 0;
+	font-size: clamp(16px, 2vw, 24px);
+	color: rgba(226, 232, 240, 0.5);
+}

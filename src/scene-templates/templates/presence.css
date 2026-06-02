@@ -1,0 +1,78 @@
+.tmpl-presence {
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 36px;
+	text-align: center;
+}
+
+.tmpl-presence__head {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tmpl-presence__heading {
+	margin: 0;
+	font-size: clamp(26px, 3.6vw, 50px);
+	font-weight: 700;
+	color: #f7f9fc;
+}
+
+.tmpl-presence__caption {
+	margin: 0;
+	font-size: clamp(14px, 1.7vw, 21px);
+	color: rgba(226, 232, 240, 0.62);
+}
+
+.tmpl-presence__grid {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: center;
+	gap: clamp(16px, 2.4vw, 38px);
+	max-width: 1100px;
+}
+
+.tmpl-presence__chip {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 9px;
+	width: clamp(96px, 12vw, 150px);
+}
+
+.tmpl-presence__avatar {
+	display: grid;
+	place-items: center;
+	width: clamp(58px, 7vw, 92px);
+	height: clamp(58px, 7vw, 92px);
+	border-radius: 50%;
+	font-size: clamp(18px, 2.2vw, 30px);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	color: #0b0d12;
+	background: radial-gradient(
+		circle at 32% 28%,
+		color-mix(in srgb, var(--accent) 85%, white 18%),
+		var(--accent)
+	);
+	box-shadow: 0 8px 26px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+.tmpl-presence__name {
+	font-size: clamp(14px, 1.6vw, 21px);
+	font-weight: 600;
+	color: #eef2f8;
+	line-height: 1.15;
+}
+
+.tmpl-presence__role {
+	font-size: clamp(11px, 1.3vw, 15px);
+	color: rgba(226, 232, 240, 0.55);
+}
+
+.tmpl-presence__empty {
+	font-size: clamp(14px, 1.8vw, 20px);
+	color: rgba(226, 232, 240, 0.5);
+}

@@ -1,0 +1,255 @@
+/* ===========================================================================
+   Scene template primitives — shared render frame + editor field styling
+   =========================================================================== */
+
+/* --- Render frame --------------------------------------------------------- */
+
+.tmpl-frame {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	color: var(--text-bright);
+	font-family:
+		-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+		sans-serif;
+}
+
+/* Background treatments selectable per scene. All sit on a dark base. */
+.tmpl-bg-solid {
+	background: #0b0d12;
+}
+
+.tmpl-bg-wash {
+	background:
+		radial-gradient(
+			120% 120% at 18% 0%,
+			color-mix(in srgb, var(--accent) 22%, transparent),
+			transparent 60%
+		),
+		linear-gradient(160deg, rgba(12, 14, 18, 0.62), rgba(8, 9, 12, 0.82));
+}
+
+.tmpl-bg-gradient {
+	background:
+		linear-gradient(
+			145deg,
+			color-mix(in srgb, var(--accent) 32%, #0b0d12),
+			#0a0b10 62%
+		);
+}
+
+.tmpl-bg-grid {
+	background-color: #0b0d12;
+	background-image:
+		linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+	background-size: 48px 48px;
+}
+
+.tmpl-bg-dots {
+	background-color: #0b0d12;
+	background-image: radial-gradient(
+		color-mix(in srgb, var(--accent) 40%, transparent) 1.4px,
+		transparent 1.4px
+	);
+	background-size: 30px 30px;
+}
+
+.tmpl-bg-spotlight {
+	background:
+		radial-gradient(
+			70% 90% at 50% 30%,
+			color-mix(in srgb, var(--accent) 26%, transparent),
+			transparent 70%
+		),
+		#08090d;
+}
+
+.tmpl-pad {
+	padding: clamp(28px, 5vw, 72px);
+}
+
+/* --- Editor layout -------------------------------------------------------- */
+
+.tmpl-editor {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+/* --- Editor fields -------------------------------------------------------- */
+
+.tf-field {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	width: 100%;
+}
+
+.tf-field__label {
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--text-muted);
+}
+
+.tf-field__hint {
+	font-size: 10px;
+	color: var(--text-muted);
+}
+
+.tf-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+
+.tf-input {
+	width: 100%;
+	box-sizing: border-box;
+	background: var(--bg-input);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 7px 9px;
+	color: var(--text);
+	font-size: 12px;
+	font-family: inherit;
+	transition: border-color 0.15s ease;
+}
+
+.tf-input:focus {
+	outline: none;
+	border-color: var(--border-hi);
+}
+
+.tf-input--mono {
+	font-family: var(--mono);
+	font-size: 11px;
+}
+
+.tf-textarea {
+	resize: vertical;
+	min-height: 52px;
+	line-height: 1.45;
+}
+
+.tf-select {
+	appearance: none;
+	cursor: pointer;
+}
+
+.tf-color {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+}
+
+.tf-color input[type="color"] {
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--bg-input);
+	cursor: pointer;
+	flex: 0 0 auto;
+}
+
+/* --- List editor ---------------------------------------------------------- */
+
+.tf-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tf-list__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.tf-add {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--text-accent);
+	background: var(--bg-input);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 4px 9px;
+	cursor: pointer;
+	transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.tf-add:hover {
+	border-color: var(--border-hi);
+	color: var(--accent-hover);
+}
+
+.tf-list__empty {
+	font-size: 11px;
+	color: var(--text-muted);
+	margin: 2px 0;
+}
+
+.tf-list__row {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	background: var(--bg-input);
+	border: 1px solid var(--border-dim);
+	border-radius: 8px;
+	padding: 8px;
+}
+
+.tf-list__fields {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.tf-list__fields .tf-input {
+	background: var(--bg);
+}
+
+.tf-list__controls {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	flex: 0 0 auto;
+}
+
+.tf-list__controls button {
+	width: 24px;
+	height: 22px;
+	display: grid;
+	place-items: center;
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: 5px;
+	color: var(--text-dim);
+	cursor: pointer;
+	font-size: 11px;
+	line-height: 1;
+}
+
+.tf-list__controls button:hover:not(:disabled) {
+	border-color: var(--border-hi);
+	color: var(--text-bright);
+}
+
+.tf-list__controls button:disabled {
+	opacity: 0.35;
+	cursor: not-allowed;
+}
+
+.tf-list__remove:hover:not(:disabled) {
+	border-color: var(--red) !important;
+	color: var(--red) !important;
+}

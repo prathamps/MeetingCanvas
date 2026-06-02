@@ -1,0 +1,43 @@
+.tmpl-countdown {
+	align-items: center;
+	justify-content: center;
+}
+
+.tmpl-countdown__inner {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 28px;
+	text-align: center;
+	max-width: 1200px;
+	width: 100%;
+}
+
+.tmpl-countdown__label {
+	font-size: clamp(16px, 2.4vw, 38px);
+	font-weight: 600;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: rgba(226, 232, 240, 0.7);
+}
+
+.tmpl-countdown__clock {
+	font-family: "SF Mono", "JetBrains Mono", "Roboto Mono", ui-monospace,
+		SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: clamp(120px, 28vw, 420px);
+	font-weight: 700;
+	line-height: 0.92;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	color: var(--accent);
+	text-shadow: 0 0 60px rgba(0, 0, 0, 0.35);
+}
+
+.tmpl-countdown__done {
+	font-size: clamp(56px, 11vw, 168px);
+	font-weight: 700;
+	line-height: 1.02;
+	letter-spacing: -0.02em;
+	color: #f7f9fc;
+	text-wrap: balance;
+}

@@ -1,82 +1,56 @@
 :root {
-	width: 100% !important;
+  /* Color tokens */
+  --bg:          #1a1b1e;
+  --bg-panel:    #212226;
+  --bg-elevated: #27282d;
+  --bg-header:   #1c1d21;
+  --bg-input:    #151619;
+  --bg-hover:    rgba(255, 255, 255, 0.05);
+  --bg-selected: rgba(77, 144, 240, 0.16);
 
-	font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-	line-height: 1.5;
-	font-weight: 400;
+  --border:      #33363d;
+  --border-dim:  #28292e;
+  --border-hi:   #4d90f0;
 
-	color-scheme: light dark;
-	color: rgba(255, 255, 255, 0.87);
-	background-color: #242424;
+  --text:        #d4d6dc;
+  --text-dim:    #8a8e99;
+  --text-muted:  #52555e;
+  --text-accent: #84b5f8;
+  --text-bright: #f0f2f7;
 
-	font-synthesis: none;
-	text-rendering: optimizeLegibility;
-	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
-	-webkit-text-size-adjust: 100%;
-	overflow: hidden;
+  --accent:      #4d90f0;
+  --accent-hover: #6ba4f8;
+  --accent-glow: rgba(77, 144, 240, 0.18);
+  --green:       #3db38a;
+  --green-glow:  rgba(61, 179, 138, 0.16);
+  --orange:      #e8a838;
+  --red:         #e05252;
+
+  --mono: 'SF Mono', 'Fira Code', ui-monospace, Consolas, monospace;
 }
 
-a {
-	font-weight: 500;
-	color: #646cff;
-	text-decoration: inherit;
+* {
+  box-sizing: border-box;
 }
-a:hover {
-	color: #535bf2;
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
 }
 
 body {
-	width: 100%;
-	margin: 0;
-
-	min-width: 320px;
-	min-height: 100vh;
-
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	overflow: hidden;
-}
-
-body > div {
-	position: absolute;
-	z-index: 500;
-}
-
-h1 {
-	font-size: 3.2em;
-	line-height: 1.1;
-}
-
-button {
-	border-radius: 8px;
-	border: 1px solid transparent;
-	padding: 0.6em 1.2em;
-	font-size: 1em;
-	font-weight: 500;
-	font-family: inherit;
-	background-color: #1a1a1a;
-	cursor: pointer;
-	transition: border-color 0.25s;
-}
-button:hover {
-	border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-	outline: 4px auto -webkit-focus-ring-color;
-}
-
-@media (prefers-color-scheme: light) {
-	:root {
-		color: #213547;
-		background-color: #ffffff;
-	}
-	a:hover {
-		color: #747bff;
-	}
-	button {
-		background-color: #f9f9f9;
-	}
+  font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  min-width: 320px;
+  min-height: 100vh;
+  overflow: hidden;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
 }

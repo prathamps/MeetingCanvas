@@ -1,0 +1,346 @@
+.scene-editor {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-panel);
+  color: var(--text);
+}
+
+/* Header */
+
+.scene-editor__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-header);
+  flex-shrink: 0;
+}
+
+.scene-editor__header h2 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-bright);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scene-editor__header span {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Layer list */
+
+.scene-editor__artifacts {
+  flex-shrink: 0;
+  max-height: 180px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+.scene-editor__panel-title {
+  height: 28px;
+  min-height: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.scene-editor__panel-title strong {
+  color: var(--text-accent);
+  text-transform: none;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.scene-editor__template {
+  padding: 12px 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.artifact-layers {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.artifact-layers button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 48px 18px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 5px 7px;
+  cursor: pointer;
+  transition: background 100ms, border-color 100ms;
+}
+
+.artifact-layers button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: transparent;
+}
+
+.artifact-layers button.selected {
+  background: var(--bg-selected);
+  border-color: rgba(77, 144, 240, 0.4);
+}
+
+.artifact-layers button.selected strong {
+  color: var(--text-accent);
+}
+
+.artifact-layers span {
+  color: var(--text-muted);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  text-align: right;
+}
+
+.artifact-layers strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.artifact-layers em {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-style: normal;
+  text-align: right;
+}
+
+.artifact-layer__vis {
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.artifact-layer__vis.hidden {
+  color: #474a54;
+}
+
+/* Inspector */
+
+.scene-editor__inspector {
+  min-height: 0;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.inspector-section {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.inspector-section:last-child {
+  border-bottom: 0;
+}
+
+.scene-editor__empty {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.scene-editor__empty-block {
+  margin: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.scene-editor__actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.scene-editor__actions button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-dim);
+  padding: 5px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 100ms;
+}
+
+.scene-editor__actions button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: #474a54;
+  color: var(--text);
+}
+
+.artifact-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Form rows */
+
+.scene-editor__row {
+  display: grid;
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+.scene-editor__row.two {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.scene-editor__row:first-child {
+  padding-top: 8px;
+}
+
+.scene-editor label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.scene-editor input,
+.scene-editor select,
+.scene-editor textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text);
+  padding: 5px 7px;
+  font-size: 12px;
+  font-weight: 400;
+  outline: none;
+  transition: border-color 120ms;
+}
+
+.scene-editor input:focus,
+.scene-editor select:focus,
+.scene-editor textarea:focus {
+  border-color: var(--border-hi);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.scene-editor input[type="color"] {
+  padding: 3px 4px;
+  height: 28px;
+  cursor: pointer;
+}
+
+.scene-editor textarea {
+  min-height: 52px;
+  margin: 0;
+  resize: vertical;
+}
+
+.scene-editor select {
+  cursor: pointer;
+}
+
+.scene-editor__layout-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.scene-editor__layout-buttons button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-dim);
+  padding: 5px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 100ms;
+}
+
+.scene-editor__layout-buttons button.active,
+.scene-editor__layout-buttons button:hover:not(:disabled) {
+  background: var(--bg-selected);
+  border-color: var(--accent);
+  color: var(--text-accent);
+}
+
+.scene-editor .link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-accent);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.scene-editor .link-button:hover:not(:disabled) {
+  color: var(--accent-hover);
+  background: transparent;
+  border-color: transparent;
+  text-decoration: underline;
+}
